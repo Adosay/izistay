@@ -9,6 +9,7 @@ export interface CurrentHost {
   fullName: string;
   companyName: string;
   plan: HostPlan;
+  role: "host" | "admin";
   mode: "supabase" | "local";
 }
 
@@ -21,6 +22,7 @@ export async function getCurrentHost(): Promise<CurrentHost | null> {
       fullName: "Mode Démo Local",
       companyName: "IZISTAY Demo",
       plan: "conciergerie",
+      role: "admin",
       mode: "local",
     };
   }
@@ -35,6 +37,7 @@ export async function getCurrentHost(): Promise<CurrentHost | null> {
   if (error || !user) return null;
 
   const email = (user.email || "").trim().toLowerCase();
+  const role: "host" | "admin" = user.app_metadata?.role === "admin" ? "admin" : "host";
   const displayName =
     typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()
       ? user.user_metadata.full_name.trim()
@@ -64,6 +67,7 @@ export async function getCurrentHost(): Promise<CurrentHost | null> {
         fullName: (prof.full_name as string) || displayName,
         companyName: (prof.company_name as string) || companyName,
         plan: activePlan,
+        role,
         mode: "supabase",
       };
     }
@@ -88,6 +92,7 @@ export async function getCurrentHost(): Promise<CurrentHost | null> {
     fullName: displayName,
     companyName,
     plan: "free",
+    role,
     mode: "supabase",
   };
 }
