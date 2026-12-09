@@ -213,9 +213,12 @@ export function HostDashboardClient({
               </span>
             </button>
             {host.role === "admin" && (
-              <span className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-300">
-                Admin
-              </span>
+              <Link
+                href="/admin"
+                className="rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-300 hover:bg-emerald-400/25 transition"
+              >
+                🛡️ Admin →
+              </Link>
             )}
           </div>
 
