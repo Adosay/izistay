@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
+import { getCurrentHost } from "@/lib/auth";
 import { createOrder, getPropertyBySlug, listOrders, updateOrderStatus } from "@/lib/store";
 import type { ExtraOrder } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({ orders: listOrders() });
+  const host = await getCurrentHost();
+  if (!host) {
+    return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
+  }
+  const orders = await listOrders(host.id);
+  return NextResponse.json({ orders });
 }
 
 export async function POST(req: Request) {
@@ -18,7 +24,7 @@ export async function POST(req: Request) {
     note?: string;
   };
 
-  const property = body.slug ? getPropertyBySlug(body.slug) : null;
+  const property = body.slug ? await getPropertyBySlug(body.slug) : null;
   if (!property) {
     return NextResponse.json({ error: "Logement introuvable." }, { status: 404 });
   }
@@ -35,7 +41,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const order = createOrder({
+  const order = await createOrder({
     propertyId: property.id,
     propertySlug: property.slug,
     propertyName: property.name,
@@ -53,6 +59,10 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const host = await getCurrentHost();
+  if (!host) {
+    return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
+  }
   const body = (await req.json().catch(() => ({}))) as {
     orderId?: string;
     status?: ExtraOrder["status"];
@@ -60,7 +70,7 @@ export async function PATCH(req: Request) {
   if (!body.orderId || !body.status) {
     return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
   }
-  const updated = updateOrderStatus(body.orderId, body.status);
+  const updated = await updateOrderStatus(body.orderId, body.status, host.id);
   if (!updated) {
     return NextResponse.json({ error: "Commande introuvable." }, { status: 404 });
   }

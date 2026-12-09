@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
+import { getCurrentHost } from "@/lib/auth";
 import { getPropertyBySlug } from "@/lib/store";
 import { QrPosterClient } from "@/components/QrPosterClient";
 
@@ -11,16 +12,20 @@ export default async function QrPosterPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const host = await getCurrentHost();
+  if (!host) {
+    redirect("/auth");
+  }
   const { slug } = await params;
-  const property = getPropertyBySlug(slug);
+  const property = await getPropertyBySlug(slug, host.id);
   if (!property) {
     notFound();
   }
 
   const hdrs = await headers();
-  const host = hdrs.get("host") || "localhost:3001";
-  const proto = host.includes("localhost") ? "http" : "https";
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || `${proto}://${host}`).replace(/\/$/, "");
+  const hostHeader = hdrs.get("host") || "localhost:3001";
+  const proto = hostHeader.includes("localhost") ? "http" : "https";
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || `${proto}://${hostHeader}`).replace(/\/$/, "");
   const stayUrl = `${baseUrl}/stay/${property.slug}`;
 
   const qrSvg = await QRCode.toString(stayUrl, {

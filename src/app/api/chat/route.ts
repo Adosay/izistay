@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Paramètres manquants." }, { status: 400 });
   }
 
-  const property = getPropertyBySlug(slug);
+  const property = await getPropertyBySlug(slug);
   if (!property) {
     return NextResponse.json({ error: "Logement introuvable." }, { status: 404 });
   }
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     lang,
   });
 
-  incrementPropertyChats(property.slug);
+  await incrementPropertyChats(property.slug);
 
   return NextResponse.json({
     reply: result.reply,

@@ -143,12 +143,61 @@ export async function generateConciergeReply(params: {
   history?: Array<{ role: "user" | "assistant"; content: string }>;
   lang: GuestLang;
 }): Promise<{ reply: string; mode: "llm" | "grounded_local" }> {
-  const apiKey = (process.env.LLM_API_KEY || process.env.OPENAI_API_KEY || "").trim();
+  const apiKey = (
+    process.env.LLM_API_KEY ||
+    process.env.OPENAI_API_KEY ||
+    process.env.GEMINI_API_KEY ||
+    ""
+  ).trim();
   const provider = (process.env.LLM_PROVIDER || "openai").trim().toLowerCase();
   const model = (
     process.env.LLM_MODEL ||
-    (provider === "groq" ? "llama-3.1-8b-instant" : "gpt-4o-mini")
+    (provider === "groq"
+      ? "llama-3.1-8b-instant"
+      : provider === "gemini"
+      ? "gemini-2.0-flash"
+      : "gpt-4o-mini")
   ).trim();
+
+  const systemPrompt = [
+    `You are the warm, concise, 5-star hospitality AI concierge for "${params.property.name}" (${params.property.city}).`,
+    `ALWAYS reply in ${LANG_NAMES[params.lang] || "French"} (or match the guest's language if they write in another language).`,
+    `Use ONLY the verified property facts below. Never invent door codes, Wi-Fi passwords, or prices that are not in the facts.`,
+    `When relevant (late check-out, airport transfer, extra cleaning), politely mention the matching paid Extra from the list.`,
+    `Keep answers under 120 words, structured with short bullets when helpful.`,
+    `\n--- VERIFIED PROPERTY FACTS ---\n${buildPropertyContext(params.property)}`,
+  ].join("\n");
+
+  if (apiKey && provider === "gemini") {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [
+            ...(params.history || []).slice(-6).map((m) => ({
+              role: m.role === "assistant" ? "model" : "user",
+              parts: [{ text: m.content.slice(0, 600) }],
+            })),
+            { role: "user", parts: [{ text: params.message.slice(0, 600) }] },
+          ],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 320 },
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (text) return { reply: text, mode: "llm" };
+      }
+    } catch {
+      // Fallback to grounded local responder
+    }
+  }
 
   if (apiKey && (provider === "openai" || provider === "groq")) {
     try {
@@ -156,15 +205,6 @@ export async function generateConciergeReply(params: {
         provider === "groq"
           ? "https://api.groq.com/openai/v1/chat/completions"
           : "https://api.openai.com/v1/chat/completions";
-
-      const systemPrompt = [
-        `You are the warm, concise, 5-star hospitality AI concierge for "${params.property.name}" (${params.property.city}).`,
-        `ALWAYS reply in ${LANG_NAMES[params.lang] || "French"} (or match the guest's language if they write in another language).`,
-        `Use ONLY the verified property facts below. Never invent door codes, Wi-Fi passwords, or prices that are not in the facts.`,
-        `When relevant (late check-out, airport transfer, extra cleaning), politely mention the matching paid Extra from the list.`,
-        `Keep answers under 120 words, structured with short bullets when helpful.`,
-        `\n--- VERIFIED PROPERTY FACTS ---\n${buildPropertyContext(params.property)}`,
-      ].join("\n");
 
       const recentHistory = (params.history || []).slice(-6).map((m) => ({
         role: m.role,

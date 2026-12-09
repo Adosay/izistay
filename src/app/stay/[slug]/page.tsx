@@ -10,11 +10,11 @@ export default async function StayPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const property = getPropertyBySlug(slug);
+  const property = await getPropertyBySlug(slug);
   if (!property) {
     notFound();
   }
-  incrementPropertyViews(property.slug);
+  await incrementPropertyViews(property.slug);
 
   return <GuestConciergeClient property={property} />;
 }

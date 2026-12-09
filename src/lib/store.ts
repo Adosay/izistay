@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { ExtraOrder, Property, StoreData } from "@/lib/types";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import type { ExtraItem, ExtraOrder, LocalTip, Property, StoreData } from "@/lib/types";
 
 const STORE_PATH = path.resolve(process.cwd(), "data", "izistay_store.json");
 
@@ -221,7 +222,7 @@ const DEFAULT_ORDERS: ExtraOrder[] = [
 
 let memoryStore: StoreData | null = null;
 
-function ensureInitialStore(): StoreData {
+function ensureLocalStore(): StoreData {
   if (memoryStore) return memoryStore;
   try {
     if (fs.existsSync(STORE_PATH)) {
@@ -233,26 +234,76 @@ function ensureInitialStore(): StoreData {
       }
     }
   } catch {
-    // Fallback to defaults
+    // fallback
   }
-
   memoryStore = {
     properties: structuredClone(DEFAULT_PROPERTIES),
     orders: structuredClone(DEFAULT_ORDERS),
   };
-  saveStore(memoryStore);
+  saveLocalStore(memoryStore);
   return memoryStore;
 }
 
-function saveStore(data: StoreData): void {
+function saveLocalStore(data: StoreData): void {
   memoryStore = data;
   try {
     const dir = path.dirname(STORE_PATH);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), "utf8");
   } catch {
-    // Read-only serverless filesystem fallback: keep in memoryStore
+    // read-only fs fallback
   }
+}
+
+function mapDbProperty(row: Record<string, unknown>): Property {
+  return {
+    id: String(row.id),
+    slug: String(row.slug),
+    name: String(row.name || ""),
+    city: String(row.city || ""),
+    country: String(row.country || "France"),
+    addressHint: String(row.address_hint || ""),
+    hostName: String(row.host_name || ""),
+    hostPhone: String(row.host_phone || ""),
+    brandName: typeof row.brand_name === "string" && row.brand_name ? row.brand_name : undefined,
+    whiteLabel: Boolean(row.white_label),
+    currency: (row.currency === "USD" || row.currency === "XOF" ? row.currency : "EUR") as Property["currency"],
+    welcomeMessage: String(row.welcome_message || ""),
+    wifiName: String(row.wifi_name || ""),
+    wifiPassword: String(row.wifi_password || ""),
+    checkInTime: String(row.check_in_time || "15h00"),
+    checkOutTime: String(row.check_out_time || "11h00"),
+    accessInstructions: String(row.access_instructions || ""),
+    checkOutInstructions: String(row.check_out_instructions || ""),
+    appliancesGuide: String(row.appliances_guide || ""),
+    parkingInfo: String(row.parking_info || ""),
+    houseRules: Array.isArray(row.house_rules) ? (row.house_rules as string[]) : [],
+    localTips: Array.isArray(row.local_tips) ? (row.local_tips as LocalTip[]) : [],
+    extras: Array.isArray(row.extras) ? (row.extras as ExtraItem[]) : [],
+    viewsCount: Number(row.views_count || 0),
+    chatsCount: Number(row.chats_count || 0),
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+function mapDbOrder(row: Record<string, unknown>): ExtraOrder {
+  return {
+    id: String(row.id),
+    propertyId: String(row.property_id),
+    propertySlug: String(row.property_slug || ""),
+    propertyName: String(row.property_name || ""),
+    extraId: String(row.extra_id || ""),
+    extraTitle: String(row.extra_title || ""),
+    price: Number(row.price || 0),
+    currency: (row.currency === "USD" || row.currency === "XOF" ? row.currency : "EUR") as ExtraOrder["currency"],
+    guestName: String(row.guest_name || ""),
+    guestContact: String(row.guest_contact || ""),
+    preferredTime: String(row.preferred_time || ""),
+    note: String(row.note || ""),
+    status: (row.status === "confirmed" || row.status === "declined" ? row.status : "pending") as ExtraOrder["status"],
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
 }
 
 export function slugifyPropertyName(name: string, city?: string): string {
@@ -266,44 +317,200 @@ export function slugifyPropertyName(name: string, city?: string): string {
   return base || `logement-${crypto.randomBytes(3).toString("hex")}`;
 }
 
-export function listProperties(): Property[] {
-  return ensureInitialStore().properties;
+export async function listProperties(ownerId?: string): Promise<Property[]> {
+  const admin = createAdminSupabaseClient();
+  if (admin) {
+    let q = admin
+      .from("izistay_properties")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (ownerId && ownerId !== "local-demo-host") {
+      q = q.eq("owner_id", ownerId);
+    }
+    const { data, error } = await q;
+    if (!error && data) {
+      return data.map((r) => mapDbProperty(r as Record<string, unknown>));
+    }
+  }
+  return ensureLocalStore().properties;
 }
 
-export function getPropertyBySlug(slug: string): Property | null {
+export async function getPropertyBySlug(
+  slug: string,
+  ownerId?: string
+): Promise<Property | null> {
   const clean = slug.trim().toLowerCase();
+  const admin = createAdminSupabaseClient();
+  if (admin) {
+    let q = admin.from("izistay_properties").select("*").eq("slug", clean);
+    if (ownerId && ownerId !== "local-demo-host") {
+      q = q.eq("owner_id", ownerId);
+    }
+    const { data, error } = await q.maybeSingle();
+    if (!error && data) {
+      return mapDbProperty(data as Record<string, unknown>);
+    }
+    // Toujours permettre d'afficher les 2 logements démo publics sur /stay/... si non trouvés en base
+    if (!ownerId) {
+      const demo = DEFAULT_PROPERTIES.find((p) => p.slug.toLowerCase() === clean);
+      if (demo) return demo;
+    }
+    return null;
+  }
+
   return (
-    ensureInitialStore().properties.find((p) => p.slug.toLowerCase() === clean) ?? null
+    ensureLocalStore().properties.find((p) => p.slug.toLowerCase() === clean) ?? null
   );
 }
 
-export function incrementPropertyViews(slug: string): void {
-  const store = ensureInitialStore();
+export async function incrementPropertyViews(slug: string): Promise<void> {
+  const admin = createAdminSupabaseClient();
+  if (admin) {
+    const { data } = await admin
+      .from("izistay_properties")
+      .select("id, views_count")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (data?.id) {
+      await admin
+        .from("izistay_properties")
+        .update({ views_count: Number(data.views_count || 0) + 1 })
+        .eq("id", data.id);
+    }
+    return;
+  }
+  const store = ensureLocalStore();
   const prop = store.properties.find((p) => p.slug === slug);
   if (!prop) return;
   prop.viewsCount += 1;
-  saveStore(store);
+  saveLocalStore(store);
 }
 
-export function incrementPropertyChats(slug: string): void {
-  const store = ensureInitialStore();
+export async function incrementPropertyChats(slug: string): Promise<void> {
+  const admin = createAdminSupabaseClient();
+  if (admin) {
+    const { data } = await admin
+      .from("izistay_properties")
+      .select("id, chats_count")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (data?.id) {
+      await admin
+        .from("izistay_properties")
+        .update({ chats_count: Number(data.chats_count || 0) + 1 })
+        .eq("id", data.id);
+    }
+    return;
+  }
+  const store = ensureLocalStore();
   const prop = store.properties.find((p) => p.slug === slug);
   if (!prop) return;
   prop.chatsCount += 1;
-  saveStore(store);
+  saveLocalStore(store);
 }
 
-export function createProperty(input: Partial<Property>): Property {
-  const store = ensureInitialStore();
+export async function createProperty(
+  input: Partial<Property>,
+  ownerId?: string
+): Promise<Property> {
   const name = (input.name || "Nouveau logement").trim();
   const city = (input.city || "Paris").trim();
-  let slug = input.slug ? slugifyPropertyName(input.slug) : slugifyPropertyName(name, city);
+  const currency = input.currency || "EUR";
+  const defaultExtras: ExtraItem[] =
+    Array.isArray(input.extras) && input.extras.length > 0
+      ? input.extras
+      : [
+          {
+            id: `ext-${crypto.randomUUID().slice(0, 6)}`,
+            title: "Départ tardif (+2h)",
+            description: "Gardez le logement 2 heures de plus le jour du départ.",
+            price: currency === "XOF" ? 15000 : 25,
+            currency,
+            icon: "clock",
+            enabled: true,
+          },
+          {
+            id: `ext-${crypto.randomUUID().slice(0, 6)}`,
+            title: "Transfert Aéroport privé",
+            description: "Chauffeur ponctuel devant la porte à l'heure de votre choix.",
+            price: currency === "XOF" ? 30000 : 55,
+            currency,
+            icon: "car",
+            enabled: true,
+          },
+        ];
+
+  const baseSlug = input.slug
+    ? slugifyPropertyName(input.slug)
+    : slugifyPropertyName(name, city);
+
+  const admin = createAdminSupabaseClient();
+  if (admin && ownerId && ownerId !== "local-demo-host") {
+    let slug = baseSlug;
+    const { data: existing } = await admin
+      .from("izistay_properties")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (existing) {
+      slug = `${slug}-${crypto.randomBytes(2).toString("hex")}`;
+    }
+
+    const row = {
+      owner_id: ownerId,
+      slug,
+      name,
+      city,
+      country: (input.country || "France").trim(),
+      address_hint: (input.addressHint || "").trim(),
+      host_name: (input.hostName || "Votre Hôte").trim(),
+      host_phone: (input.hostPhone || "").trim(),
+      brand_name: (input.brandName || "").trim() || null,
+      white_label: Boolean(input.whiteLabel),
+      currency,
+      welcome_message:
+        (input.welcomeMessage || "").trim() ||
+        `Bienvenue à ${name} ! Retrouvez votre Wi-Fi, le guide du logement et votre concierge IA disponible 24h/24.`,
+      wifi_name: (input.wifiName || "WiFi_Appartement").trim(),
+      wifi_password: (input.wifiPassword || "A_Renseigner").trim(),
+      check_in_time: (input.checkInTime || "15h00").trim(),
+      check_out_time: (input.checkOutTime || "11h00").trim(),
+      access_instructions:
+        (input.accessInstructions || "").trim() ||
+        "Les codes d'accès et instructions d'arrivée sont envoyés le matin de votre arrivée.",
+      check_out_instructions:
+        (input.checkOutInstructions || "").trim() ||
+        "Merci d'éteindre lumières et clim, de fermer les fenêtres et de laisser les clés à l'endroit prévu.",
+      appliances_guide:
+        (input.appliancesGuide || "").trim() ||
+        "• Wi-Fi haut débit inclus\n• Cuisine équipée et machine à café à disposition",
+      parking_info: (input.parkingInfo || "").trim() || "Stationnement public à proximité.",
+      house_rules:
+        Array.isArray(input.houseRules) && input.houseRules.length > 0
+          ? input.houseRules.filter(Boolean)
+          : ["Logement non-fumeur.", "Calme souhaité après 22h00.", "Pas de fêtes."],
+      local_tips: Array.isArray(input.localTips) ? input.localTips : [],
+      extras: defaultExtras,
+    };
+
+    const { data, error } = await admin
+      .from("izistay_properties")
+      .insert(row)
+      .select("*")
+      .single();
+    if (error || !data) {
+      throw new Error(error?.message || "Impossible de créer le logement sur Supabase.");
+    }
+    return mapDbProperty(data as Record<string, unknown>);
+  }
+
+  // Local mode
+  const store = ensureLocalStore();
+  let slug = baseSlug;
   if (store.properties.some((p) => p.slug === slug)) {
     slug = `${slug}-${crypto.randomBytes(2).toString("hex")}`;
   }
-
   const now = new Date().toISOString();
-  const currency = input.currency || "EUR";
   const created: Property = {
     id: `prop-${crypto.randomUUID().slice(0, 8)}`,
     slug,
@@ -338,29 +545,7 @@ export function createProperty(input: Partial<Property>): Property {
         ? input.houseRules.filter(Boolean)
         : ["Logement non-fumeur.", "Calme souhaité après 22h00.", "Pas de fêtes."],
     localTips: Array.isArray(input.localTips) ? input.localTips : [],
-    extras:
-      Array.isArray(input.extras) && input.extras.length > 0
-        ? input.extras
-        : [
-            {
-              id: `ext-${crypto.randomUUID().slice(0, 6)}`,
-              title: "Départ tardif (+2h)",
-              description: "Gardez le logement 2 heures de plus le jour du départ.",
-              price: currency === "XOF" ? 15000 : 25,
-              currency,
-              icon: "clock",
-              enabled: true,
-            },
-            {
-              id: `ext-${crypto.randomUUID().slice(0, 6)}`,
-              title: "Transfert Aéroport privé",
-              description: "Chauffeur ponctuel devant la porte à l'heure de votre choix.",
-              price: currency === "XOF" ? 30000 : 55,
-              currency,
-              icon: "car",
-              enabled: true,
-            },
-          ],
+    extras: defaultExtras,
     viewsCount: 0,
     chatsCount: 0,
     createdAt: now,
@@ -368,12 +553,52 @@ export function createProperty(input: Partial<Property>): Property {
   };
 
   store.properties.unshift(created);
-  saveStore(store);
+  saveLocalStore(store);
   return created;
 }
 
-export function updateProperty(slug: string, patch: Partial<Property>): Property | null {
-  const store = ensureInitialStore();
+export async function updateProperty(
+  slug: string,
+  patch: Partial<Property>,
+  ownerId?: string
+): Promise<Property | null> {
+  const admin = createAdminSupabaseClient();
+  if (admin && ownerId && ownerId !== "local-demo-host") {
+    const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (patch.name !== undefined) dbPatch.name = patch.name.trim();
+    if (patch.city !== undefined) dbPatch.city = patch.city.trim();
+    if (patch.country !== undefined) dbPatch.country = patch.country.trim();
+    if (patch.addressHint !== undefined) dbPatch.address_hint = patch.addressHint.trim();
+    if (patch.hostName !== undefined) dbPatch.host_name = patch.hostName.trim();
+    if (patch.hostPhone !== undefined) dbPatch.host_phone = patch.hostPhone.trim();
+    if (patch.brandName !== undefined) dbPatch.brand_name = patch.brandName?.trim() || null;
+    if (patch.whiteLabel !== undefined) dbPatch.white_label = Boolean(patch.whiteLabel);
+    if (patch.currency !== undefined) dbPatch.currency = patch.currency;
+    if (patch.welcomeMessage !== undefined) dbPatch.welcome_message = patch.welcomeMessage.trim();
+    if (patch.wifiName !== undefined) dbPatch.wifi_name = patch.wifiName.trim();
+    if (patch.wifiPassword !== undefined) dbPatch.wifi_password = patch.wifiPassword.trim();
+    if (patch.checkInTime !== undefined) dbPatch.check_in_time = patch.checkInTime.trim();
+    if (patch.checkOutTime !== undefined) dbPatch.check_out_time = patch.checkOutTime.trim();
+    if (patch.accessInstructions !== undefined) dbPatch.access_instructions = patch.accessInstructions.trim();
+    if (patch.checkOutInstructions !== undefined) dbPatch.check_out_instructions = patch.checkOutInstructions.trim();
+    if (patch.appliancesGuide !== undefined) dbPatch.appliances_guide = patch.appliancesGuide.trim();
+    if (patch.parkingInfo !== undefined) dbPatch.parking_info = patch.parkingInfo.trim();
+    if (patch.houseRules !== undefined) dbPatch.house_rules = patch.houseRules;
+    if (patch.localTips !== undefined) dbPatch.local_tips = patch.localTips;
+    if (patch.extras !== undefined) dbPatch.extras = patch.extras;
+
+    const { data, error } = await admin
+      .from("izistay_properties")
+      .update(dbPatch)
+      .eq("slug", slug)
+      .eq("owner_id", ownerId)
+      .select("*")
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapDbProperty(data as Record<string, unknown>);
+  }
+
+  const store = ensureLocalStore();
   const idx = store.properties.findIndex((p) => p.slug === slug);
   if (idx === -1) return null;
   const current = store.properties[idx];
@@ -385,25 +610,87 @@ export function updateProperty(slug: string, patch: Partial<Property>): Property
     updatedAt: new Date().toISOString(),
   };
   store.properties[idx] = updated;
-  saveStore(store);
+  saveLocalStore(store);
   return updated;
 }
 
-export function deleteProperty(slug: string): boolean {
-  const store = ensureInitialStore();
+export async function deleteProperty(slug: string, ownerId?: string): Promise<boolean> {
+  const admin = createAdminSupabaseClient();
+  if (admin && ownerId && ownerId !== "local-demo-host") {
+    const { data, error } = await admin
+      .from("izistay_properties")
+      .delete()
+      .eq("slug", slug)
+      .eq("owner_id", ownerId)
+      .select("id");
+    return !error && Boolean(data && data.length > 0);
+  }
+
+  const store = ensureLocalStore();
   const before = store.properties.length;
   store.properties = store.properties.filter((p) => p.slug !== slug);
   if (store.properties.length === before) return false;
-  saveStore(store);
+  saveLocalStore(store);
   return true;
 }
 
-export function listOrders(): ExtraOrder[] {
-  return ensureInitialStore().orders;
+export async function listOrders(ownerId?: string): Promise<ExtraOrder[]> {
+  const admin = createAdminSupabaseClient();
+  if (admin && ownerId && ownerId !== "local-demo-host") {
+    const owned = await listProperties(ownerId);
+    const propIds = owned.map((p) => p.id);
+    if (propIds.length === 0) return [];
+    const { data, error } = await admin
+      .from("izistay_extra_orders")
+      .select("*")
+      .in("property_id", propIds)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (!error && data) {
+      return data.map((r) => mapDbOrder(r as Record<string, unknown>));
+    }
+    return [];
+  }
+  return ensureLocalStore().orders;
 }
 
-export function createOrder(input: Omit<ExtraOrder, "id" | "status" | "createdAt">): ExtraOrder {
-  const store = ensureInitialStore();
+export async function createOrder(
+  input: Omit<ExtraOrder, "id" | "status" | "createdAt">
+): Promise<ExtraOrder> {
+  const admin = createAdminSupabaseClient();
+  if (admin) {
+    const { data: propRow } = await admin
+      .from("izistay_properties")
+      .select("id")
+      .eq("slug", input.propertySlug)
+      .maybeSingle();
+
+    if (propRow?.id) {
+      const { data, error } = await admin
+        .from("izistay_extra_orders")
+        .insert({
+          property_id: propRow.id,
+          property_slug: input.propertySlug,
+          property_name: input.propertyName,
+          extra_id: input.extraId,
+          extra_title: input.extraTitle,
+          price: input.price,
+          currency: input.currency,
+          guest_name: input.guestName,
+          guest_contact: input.guestContact,
+          preferred_time: input.preferredTime,
+          note: input.note,
+          status: "pending",
+        })
+        .select("*")
+        .single();
+      if (!error && data) {
+        return mapDbOrder(data as Record<string, unknown>);
+      }
+    }
+  }
+
+  const store = ensureLocalStore();
   const order: ExtraOrder = {
     ...input,
     id: `ord-${crypto.randomUUID().slice(0, 8)}`,
@@ -411,18 +698,35 @@ export function createOrder(input: Omit<ExtraOrder, "id" | "status" | "createdAt
     createdAt: new Date().toISOString(),
   };
   store.orders.unshift(order);
-  saveStore(store);
+  saveLocalStore(store);
   return order;
 }
 
-export function updateOrderStatus(
+export async function updateOrderStatus(
   orderId: string,
-  status: ExtraOrder["status"]
-): ExtraOrder | null {
-  const store = ensureInitialStore();
+  status: ExtraOrder["status"],
+  ownerId?: string
+): Promise<ExtraOrder | null> {
+  const admin = createAdminSupabaseClient();
+  if (admin && ownerId && ownerId !== "local-demo-host") {
+    const owned = await listProperties(ownerId);
+    const propIds = owned.map((p) => p.id);
+    if (propIds.length === 0) return null;
+    const { data, error } = await admin
+      .from("izistay_extra_orders")
+      .update({ status })
+      .eq("id", orderId)
+      .in("property_id", propIds)
+      .select("*")
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapDbOrder(data as Record<string, unknown>);
+  }
+
+  const store = ensureLocalStore();
   const order = store.orders.find((o) => o.id === orderId);
   if (!order) return null;
   order.status = status;
-  saveStore(store);
+  saveLocalStore(store);
   return order;
 }

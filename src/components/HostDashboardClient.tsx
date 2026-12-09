@@ -2,13 +2,17 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bot,
   Check,
   Copy,
+  Crown,
   ExternalLink,
   Home,
+  LogOut,
   MessageSquare,
+  Pencil,
   Plus,
   QrCode,
   Sparkles,
@@ -17,19 +21,34 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import type { CurrentHost } from "@/lib/auth";
+import { HOST_PLANS } from "@/lib/plans";
 import type { ExtraOrder, Property } from "@/lib/types";
 
 export function HostDashboardClient({
+  host,
   initialProperties,
   initialOrders,
+  checkoutUrls,
 }: {
+  host: CurrentHost;
   initialProperties: Property[];
   initialOrders: ExtraOrder[];
+  checkoutUrls: {
+    host: string | null;
+    conciergerie: string | null;
+    agence: string | null;
+  };
 }) {
+  const router = useRouter();
   const [properties, setProperties] = useState<Property[]>(initialProperties);
   const [orders, setOrders] = useState<ExtraOrder[]>(initialOrders);
   const [showCreate, setShowCreate] = useState(false);
+  const [showPlans, setShowPlans] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const planDef = HOST_PLANS[host.plan];
 
   // Create form state
   const [rawListingText, setRawListingText] = useState("");
@@ -39,7 +58,7 @@ export function HostDashboardClient({
     name: "",
     city: "Paris",
     country: "France",
-    hostName: "",
+    hostName: host.companyName || host.fullName || "",
     hostPhone: "",
     wifiName: "",
     wifiPassword: "",
@@ -56,6 +75,12 @@ export function HostDashboardClient({
   const confirmedExtrasEur = orders
     .filter((o) => o.status === "confirmed")
     .reduce((s, o) => s + o.price, 0);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/auth");
+    router.refresh();
+  }
 
   async function handleAutoImport() {
     if (rawListingText.trim().length < 15) return;
@@ -88,13 +113,21 @@ export function HostDashboardClient({
     e.preventDefault();
     if (!form.name.trim() || saving) return;
     setSaving(true);
+    setCreateError(null);
     try {
       const res = await fetch("/api/properties", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = (await res.json()) as { property?: Property };
+      const data = (await res.json()) as { property?: Property; error?: string; code?: string };
+      if (!res.ok) {
+        setCreateError(data.error || "Erreur lors de la création.");
+        if (data.code === "PLAN_LIMIT_REACHED") {
+          setShowPlans(true);
+        }
+        return;
+      }
       if (data.property) {
         setProperties((prev) => [data.property!, ...prev]);
         setShowCreate(false);
@@ -103,7 +136,7 @@ export function HostDashboardClient({
           name: "",
           city: "Paris",
           country: "France",
-          hostName: "",
+          hostName: host.companyName || host.fullName || "",
           hostPhone: "",
           wifiName: "",
           wifiPassword: "",
@@ -157,7 +190,7 @@ export function HostDashboardClient({
   return (
     <div className="min-h-screen bg-[#070E0C] pb-16 text-zinc-100">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070E0C]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 font-black text-[#06130E] text-xs">
@@ -166,28 +199,93 @@ export function HostDashboardClient({
               <span className="text-sm font-black text-white">IZISTAY</span>
             </Link>
             <span className="text-xs text-zinc-500">/</span>
-            <span className="text-xs font-bold text-emerald-300">Espace Hôte & Conciergerie</span>
+            <span className="text-xs font-bold text-emerald-300 truncate max-w-[160px] sm:max-w-none">
+              {host.companyName || host.fullName}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowPlans(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-black uppercase text-amber-300 hover:bg-amber-400/20 transition"
+            >
+              <Crown className="h-3 w-3" />
+              <span>
+                {planDef.name} ({properties.length}/{planDef.maxProperties})
+              </span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Nouveau logement (60s)</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCreateError(null);
+                setShowCreate(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Nouveau logement</span>
+            </button>
+            {host.mode === "supabase" ? (
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                title="Déconnexion"
+                className="rounded-xl border border-white/15 bg-white/5 p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            ) : (
+              <Link
+                href="/auth"
+                className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-300 hover:text-white transition"
+              >
+                Auth
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 pt-8 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-8 px-4 pt-6 sm:px-6">
+        {host.mode === "local" && (
+          <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              ⚡ <strong>Mode Local prêt pour Supabase Cloud</strong> : dès que tu crées ton projet
+              Supabase indépendant <strong>izistay</strong> et ajoutes les 3 clés dans{" "}
+              <code>.env.local</code>, les comptes hôtes multi-clients + la BDD Cloud s&apos;activent
+              automatiquement.
+            </span>
+          </div>
+        )}
+
         {/* KPIs */}
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
-            { icon: Home, label: "Logements actifs", value: String(properties.length), color: "text-white" },
-            { icon: MessageSquare, label: "Scans / Vues voyageurs", value: String(totalViews), color: "text-emerald-400" },
-            { icon: Bot, label: "Questions résolues par IA", value: String(totalChats), color: "text-sky-400" },
-            { icon: TrendingUp, label: "Extras confirmés", value: `${confirmedExtrasEur} €`, color: "text-amber-300" },
+            {
+              icon: Home,
+              label: `Logements (${planDef.name})`,
+              value: `${properties.length} / ${planDef.maxProperties}`,
+              color: "text-white",
+            },
+            {
+              icon: MessageSquare,
+              label: "Scans / Vues voyageurs",
+              value: String(totalViews),
+              color: "text-emerald-400",
+            },
+            {
+              icon: Bot,
+              label: "Questions résolues par IA",
+              value: String(totalChats),
+              color: "text-sky-400",
+            },
+            {
+              icon: TrendingUp,
+              label: "Extras confirmés",
+              value: `${confirmedExtrasEur} €`,
+              color: "text-amber-300",
+            },
           ].map((kpi) => (
             <div
               key={kpi.label}
@@ -209,74 +307,100 @@ export function HostDashboardClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {properties.map((prop) => (
-              <div
-                key={prop.id}
-                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4"
+          {properties.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-emerald-400/35 bg-[#0D1714] p-8 text-center space-y-3">
+              <p className="text-sm font-bold text-white">Aucun logement créé pour le moment</p>
+              <p className="text-xs text-zinc-400">
+                Collez une annonce Airbnb et créez votre premier Concierge IA + QR code en 60 secondes.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-black text-[#06130E]"
               >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                        {prop.city}, {prop.country}
-                      </p>
-                      <h3 className="text-base font-black text-white">{prop.name}</h3>
+                <Plus className="h-4 w-4" />
+                <span>Créer mon premier logement</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {properties.map((prop) => (
+                <div
+                  key={prop.id}
+                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                          {prop.city}, {prop.country}
+                        </p>
+                        <h3 className="text-base font-black text-white">{prop.name}</h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(prop.slug)}
+                        title="Supprimer"
+                        className="rounded-lg border border-white/10 p-1.5 text-zinc-500 hover:border-red-400/40 hover:text-red-300 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
+
+                    <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
+                      <span>
+                        Wi-Fi : <strong className="text-zinc-200">{prop.wifiName}</strong>
+                      </span>
+                      <span>• {prop.viewsCount} vues</span>
+                      <span>• {prop.chatsCount} chats IA</span>
+                      <span>• {prop.extras.filter((e) => e.enabled).length} extras</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                    <Link
+                      href={`/stay/${prop.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Vue Voyageur</span>
+                    </Link>
+                    <Link
+                      href={`/dashboard/edit/${prop.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/10 transition"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Éditer & Extras</span>
+                    </Link>
+                    <Link
+                      href={`/dashboard/qr/${prop.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/10 transition"
+                    >
+                      <QrCode className="h-3.5 w-3.5" />
+                      <span>QR PDF</span>
+                    </Link>
                     <button
                       type="button"
-                      onClick={() => void handleDelete(prop.slug)}
-                      title="Supprimer"
-                      className="rounded-lg border border-white/10 p-1.5 text-zinc-500 hover:border-red-400/40 hover:text-red-300 transition"
+                      onClick={() => void copyOutreachDm(prop)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      {copiedId === prop.id ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>DM copié !</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copier DM</span>
+                        </>
+                      )}
                     </button>
                   </div>
-
-                  <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
-                    <span>Wi-Fi : <strong className="text-zinc-200">{prop.wifiName}</strong></span>
-                    <span>• {prop.viewsCount} vues</span>
-                    <span>• {prop.chatsCount} chats IA</span>
-                    <span>• {prop.extras.filter((e) => e.enabled).length} extras</span>
-                  </div>
                 </div>
-
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
-                  <Link
-                    href={`/stay/${prop.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>Vue Voyageur</span>
-                  </Link>
-                  <Link
-                    href={`/dashboard/qr/${prop.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/10 transition"
-                  >
-                    <QrCode className="h-3.5 w-3.5" />
-                    <span>Affiche QR PDF</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => void copyOutreachDm(prop)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
-                  >
-                    {copiedId === prop.id ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        <span>DM copié !</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>Copier DM Prospection</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Extra Orders */}
@@ -344,7 +468,89 @@ export function HostDashboardClient({
         </section>
       </main>
 
-      {/* Create Property Modal with Airbnb Listing Auto-Import */}
+      {/* Plans & Upgrade Modal */}
+      {showPlans && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setShowPlans(false)}
+        >
+          <div
+            className="w-full max-w-3xl rounded-3xl border border-amber-400/35 bg-[#0B1411] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  Abonnements IZISTAY (€ / $)
+                </p>
+                <h3 className="text-lg font-black text-white">
+                  Passez au niveau supérieur pour gérer plus de logements
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPlans(false)}
+                className="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {(["host", "conciergerie", "agence"] as const).map((pid) => {
+                const p = HOST_PLANS[pid];
+                const url = checkoutUrls[pid];
+                const isCurrent = host.plan === pid;
+                return (
+                  <div
+                    key={pid}
+                    className={`rounded-2xl border p-4 space-y-3 flex flex-col justify-between ${
+                      pid === "conciergerie"
+                        ? "border-emerald-400/60 bg-emerald-950/30"
+                        : "border-white/10 bg-[#0D1714]"
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-black text-white">{p.name}</h4>
+                      <p className="text-2xl font-black text-emerald-400">
+                        {p.priceEur} €{" "}
+                        <span className="text-xs font-normal text-zinc-400">/ mois</span>
+                      </p>
+                      <ul className="space-y-1 text-xs text-zinc-300">
+                        <li>✓ Jusqu&apos;à {p.maxProperties} logements</li>
+                        <li>✓ Concierge IA illimité</li>
+                        <li>✓ Extras payants activés</li>
+                        {p.whiteLabel && <li>✓ Marque blanche (sans badge IZISTAY)</li>}
+                      </ul>
+                    </div>
+
+                    {isCurrent ? (
+                      <span className="block rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-2 text-center text-xs font-bold text-emerald-300">
+                        Plan actif
+                      </span>
+                    ) : url ? (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded-xl bg-emerald-400 py-2 text-center text-xs font-black text-[#06130E] hover:bg-emerald-300"
+                      >
+                        Activer {p.name} →
+                      </a>
+                    ) : (
+                      <p className="rounded-xl border border-white/10 bg-white/5 p-2 text-center text-[11px] text-zinc-400">
+                        Configure <code>NEXT_PUBLIC_CHECKOUT_URL_{pid.toUpperCase()}</code>
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Property Modal */}
       {showCreate && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
@@ -370,7 +576,12 @@ export function HostDashboardClient({
               </button>
             </div>
 
-            {/* Magic Import from Airbnb Text */}
+            {createError && (
+              <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+                ⚠️ {createError}
+              </div>
+            )}
+
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4 space-y-2.5">
               <label className="block text-xs font-bold text-emerald-300">
                 ⚡ Option Magique : collez la description Airbnb pour pré-remplir automatiquement
@@ -379,7 +590,7 @@ export function HostDashboardClient({
                 rows={3}
                 value={rawListingText}
                 onChange={(e) => setRawListingText(e.target.value)}
-                placeholder="Collez ici le titre et la description d'une annonce Airbnb (ex: Magnifique studio au cœur de Lyon, climatisation, machine Nespresso, arrivée 15h, départ 11h, non-fumeur...)"
+                placeholder="Collez ici le titre et la description d'une annonce Airbnb..."
                 className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
               />
               <button
