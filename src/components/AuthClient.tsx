@@ -30,29 +30,32 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
     try {
       const supabase = createBrowserSupabaseClient();
       if (mode === "register") {
-        const { data, error: signUpErr } = await supabase.auth.signUp({
+        const regRes = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            fullName: fullName.trim(),
+            companyName: companyName.trim(),
+          }),
+        });
+        const regData = (await regRes.json().catch(() => ({}))) as { error?: string };
+        if (!regRes.ok) {
+          setError(regData.error || "Impossible de créer le compte.");
+          return;
+        }
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              company_name: companyName.trim(),
-            },
-          },
         });
-        if (signUpErr) {
-          setError(signUpErr.message);
+        if (signInErr) {
+          setError(signInErr.message);
           return;
         }
-        if (data.session) {
-          router.push("/dashboard");
-          router.refresh();
-          return;
-        }
-        setInfo(
-          "Compte créé ! Vérifie ta boîte email pour confirmer ton inscription puis connecte-toi."
-        );
-        setMode("login");
+        router.push("/dashboard");
+        router.refresh();
+        return;
       } else {
         const { error: signInErr } = await supabase.auth.signInWithPassword({
           email: email.trim(),
