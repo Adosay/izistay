@@ -1,0 +1,486 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Bot,
+  Check,
+  Copy,
+  ExternalLink,
+  Home,
+  MessageSquare,
+  Plus,
+  QrCode,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Wand2,
+  X,
+} from "lucide-react";
+import type { ExtraOrder, Property } from "@/lib/types";
+
+export function HostDashboardClient({
+  initialProperties,
+  initialOrders,
+}: {
+  initialProperties: Property[];
+  initialOrders: ExtraOrder[];
+}) {
+  const [properties, setProperties] = useState<Property[]>(initialProperties);
+  const [orders, setOrders] = useState<ExtraOrder[]>(initialOrders);
+  const [showCreate, setShowCreate] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Create form state
+  const [rawListingText, setRawListingText] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    name: "",
+    city: "Paris",
+    country: "France",
+    hostName: "",
+    hostPhone: "",
+    wifiName: "",
+    wifiPassword: "",
+    checkInTime: "15h00",
+    checkOutTime: "11h00",
+    accessInstructions: "",
+    appliancesGuide: "",
+    parkingInfo: "",
+    currency: "EUR" as "EUR" | "USD" | "XOF",
+  });
+
+  const totalViews = properties.reduce((s, p) => s + p.viewsCount, 0);
+  const totalChats = properties.reduce((s, p) => s + p.chatsCount, 0);
+  const confirmedExtrasEur = orders
+    .filter((o) => o.status === "confirmed")
+    .reduce((s, o) => s + o.price, 0);
+
+  async function handleAutoImport() {
+    if (rawListingText.trim().length < 15) return;
+    setImporting(true);
+    try {
+      const res = await fetch("/api/properties/import-text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: rawListingText }),
+      });
+      const data = (await res.json()) as { parsed?: Partial<Property> };
+      if (data.parsed) {
+        setForm((prev) => ({
+          ...prev,
+          name: data.parsed?.name || prev.name,
+          city: data.parsed?.city || prev.city,
+          country: data.parsed?.country || prev.country,
+          wifiName: data.parsed?.wifiName || prev.wifiName,
+          checkInTime: data.parsed?.checkInTime || prev.checkInTime,
+          checkOutTime: data.parsed?.checkOutTime || prev.checkOutTime,
+          appliancesGuide: data.parsed?.appliancesGuide || prev.appliancesGuide,
+        }));
+      }
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  async function handleCreateProperty(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim() || saving) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/properties", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = (await res.json()) as { property?: Property };
+      if (data.property) {
+        setProperties((prev) => [data.property!, ...prev]);
+        setShowCreate(false);
+        setRawListingText("");
+        setForm({
+          name: "",
+          city: "Paris",
+          country: "France",
+          hostName: "",
+          hostPhone: "",
+          wifiName: "",
+          wifiPassword: "",
+          checkInTime: "15h00",
+          checkOutTime: "11h00",
+          accessInstructions: "",
+          appliancesGuide: "",
+          parkingInfo: "",
+          currency: "EUR",
+        });
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(slug: string) {
+    if (!window.confirm("Supprimer ce logement ?")) return;
+    const res = await fetch(`/api/properties/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setProperties((prev) => prev.filter((p) => p.slug !== slug));
+    }
+  }
+
+  async function handleOrderStatus(orderId: string, status: ExtraOrder["status"]) {
+    const res = await fetch("/api/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, status }),
+    });
+    if (res.ok) {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    }
+  }
+
+  async function copyOutreachDm(prop: Property) {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://izistay.app";
+    const url = `${origin}/stay/${prop.slug}`;
+    const dm = `Bonjour ! J'ai vu votre logement "${prop.name}" (${prop.city}) et j'ai préparé un concierge IA multilingue gratuit pour répondre 24h/24 à vos voyageurs (Wi-Fi 1 clic, accès, bonnes adresses + vente de départs tardifs à 25 €).\n\nTestez votre démo live ici en 10 secondes : ${url}\n\nSi ça vous plaît, je vous génère l'affiche QR code imprimable gratuitement !`;
+    try {
+      await navigator.clipboard.writeText(dm);
+      setCopiedId(prop.id);
+      setTimeout(() => setCopiedId(null), 2500);
+    } catch {
+      // ignore
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#070E0C] pb-16 text-zinc-100">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070E0C]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 font-black text-[#06130E] text-xs">
+                IZ
+              </div>
+              <span className="text-sm font-black text-white">IZISTAY</span>
+            </Link>
+            <span className="text-xs text-zinc-500">/</span>
+            <span className="text-xs font-bold text-emerald-300">Espace Hôte & Conciergerie</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nouveau logement (60s)</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-8 px-4 pt-8 sm:px-6">
+        {/* KPIs */}
+        <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { icon: Home, label: "Logements actifs", value: String(properties.length), color: "text-white" },
+            { icon: MessageSquare, label: "Scans / Vues voyageurs", value: String(totalViews), color: "text-emerald-400" },
+            { icon: Bot, label: "Questions résolues par IA", value: String(totalChats), color: "text-sky-400" },
+            { icon: TrendingUp, label: "Extras confirmés", value: `${confirmedExtrasEur} €`, color: "text-amber-300" },
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="rounded-2xl border border-white/10 bg-[#0D1714] p-4 space-y-1.5"
+            >
+              <kpi.icon className="h-4 w-4 text-zinc-400" />
+              <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
+              <p className="text-[11px] text-zinc-400">{kpi.label}</p>
+            </div>
+          ))}
+        </section>
+
+        {/* Properties Grid */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-black text-white">Vos logements & Concierges IA</h2>
+            <p className="text-xs text-zinc-400">
+              Astuce prospection : créez une démo pour une conciergerie puis cliquez sur « Copier DM » !
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {properties.map((prop) => (
+              <div
+                key={prop.id}
+                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                        {prop.city}, {prop.country}
+                      </p>
+                      <h3 className="text-base font-black text-white">{prop.name}</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(prop.slug)}
+                      title="Supprimer"
+                      className="rounded-lg border border-white/10 p-1.5 text-zinc-500 hover:border-red-400/40 hover:text-red-300 transition"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
+                    <span>Wi-Fi : <strong className="text-zinc-200">{prop.wifiName}</strong></span>
+                    <span>• {prop.viewsCount} vues</span>
+                    <span>• {prop.chatsCount} chats IA</span>
+                    <span>• {prop.extras.filter((e) => e.enabled).length} extras</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                  <Link
+                    href={`/stay/${prop.slug}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Vue Voyageur</span>
+                  </Link>
+                  <Link
+                    href={`/dashboard/qr/${prop.slug}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/10 transition"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>Affiche QR PDF</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void copyOutreachDm(prop)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+                  >
+                    {copiedId === prop.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>DM copié !</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copier DM Prospection</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Extra Orders */}
+        <section className="space-y-4">
+          <h2 className="text-lg font-black text-white">Demandes d&apos;Extras reçues</h2>
+          {orders.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-[#0D1714] p-6 text-xs text-zinc-400">
+              Aucune demande d&apos;extra pour le moment. Testez depuis une vue voyageur !
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {orders.map((ord) => (
+                <div
+                  key={ord.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0D1714] p-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-black text-white">{ord.extraTitle}</span>
+                      <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                        {ord.price} {ord.currency}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          ord.status === "confirmed"
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : ord.status === "declined"
+                            ? "bg-red-500/20 text-red-300"
+                            : "bg-amber-500/20 text-amber-200"
+                        }`}
+                      >
+                        {ord.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400">
+                      {ord.propertyName} · Voyageur :{" "}
+                      <strong className="text-zinc-200">{ord.guestName}</strong> ({ord.guestContact})
+                      {ord.preferredTime ? ` · ${ord.preferredTime}` : ""}
+                    </p>
+                    {ord.note && <p className="text-[11px] italic text-zinc-400">« {ord.note} »</p>}
+                  </div>
+
+                  {ord.status === "pending" && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleOrderStatus(ord.id, "confirmed")}
+                        className="rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                      >
+                        Confirmer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleOrderStatus(ord.id, "declined")}
+                        className="rounded-xl border border-white/15 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:border-red-400/50 hover:text-red-300 transition"
+                      >
+                        Refuser
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      {/* Create Property Modal with Airbnb Listing Auto-Import */}
+      {showCreate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto"
+          onClick={() => setShowCreate(false)}
+        >
+          <div
+            className="my-auto w-full max-w-2xl rounded-3xl border border-emerald-400/35 bg-[#0B1411] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Création rapide (60 secondes)
+                </p>
+                <h3 className="text-lg font-black text-white">Créer un Concierge IA Airbnb</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Magic Import from Airbnb Text */}
+            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4 space-y-2.5">
+              <label className="block text-xs font-bold text-emerald-300">
+                ⚡ Option Magique : collez la description Airbnb pour pré-remplir automatiquement
+              </label>
+              <textarea
+                rows={3}
+                value={rawListingText}
+                onChange={(e) => setRawListingText(e.target.value)}
+                placeholder="Collez ici le titre et la description d'une annonce Airbnb (ex: Magnifique studio au cœur de Lyon, climatisation, machine Nespresso, arrivée 15h, départ 11h, non-fumeur...)"
+                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={importing || rawListingText.trim().length < 15}
+                onClick={() => void handleAutoImport()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-40"
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                <span>{importing ? "Analyse en cours…" : "Auto-remplir avec l'IA"}</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateProperty} className="space-y-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Nom du logement *"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                  placeholder="Ville (ex: Paris, Lyon, Marrakech, Dakar)"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.hostName}
+                  onChange={(e) => setForm({ ...form, hostName: e.target.value })}
+                  placeholder="Nom de l'hôte / Conciergerie"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.hostPhone}
+                  onChange={(e) => setForm({ ...form, hostPhone: e.target.value })}
+                  placeholder="WhatsApp Hôte (ex: +33612345678)"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.wifiName}
+                  onChange={(e) => setForm({ ...form, wifiName: e.target.value })}
+                  placeholder="Nom réseau Wi-Fi"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.wifiPassword}
+                  onChange={(e) => setForm({ ...form, wifiPassword: e.target.value })}
+                  placeholder="Mot de passe Wi-Fi"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.checkInTime}
+                  onChange={(e) => setForm({ ...form, checkInTime: e.target.value })}
+                  placeholder="Heure d'arrivée (ex: 15h00)"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.checkOutTime}
+                  onChange={(e) => setForm({ ...form, checkOutTime: e.target.value })}
+                  placeholder="Heure de départ (ex: 11h00)"
+                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+
+              <textarea
+                rows={2}
+                value={form.accessInstructions}
+                onChange={(e) => setForm({ ...form, accessInstructions: e.target.value })}
+                placeholder="Instructions d'accès / boîte à clés / digicode"
+                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+              />
+              <textarea
+                rows={3}
+                value={form.appliancesGuide}
+                onChange={(e) => setForm({ ...form, appliancesGuide: e.target.value })}
+                placeholder="Mode d'emploi équipements (clim, chauffage, TV, machine à café...)"
+                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+              />
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full rounded-xl bg-emerald-400 py-3 text-sm font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-50"
+              >
+                {saving ? "Création…" : "Créer le Concierge IA & le QR Code →"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

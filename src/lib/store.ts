@@ -1,0 +1,428 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import type { ExtraOrder, Property, StoreData } from "@/lib/types";
+
+const STORE_PATH = path.resolve(process.cwd(), "data", "izistay_store.json");
+
+const DEFAULT_PROPERTIES: Property[] = [
+  {
+    id: "prop-loft-marais",
+    slug: "loft-marais-paris",
+    name: "Loft Lumière — Le Marais",
+    city: "Paris 3ᵉ",
+    country: "France",
+    addressHint: "Rue de Bretagne, 75003 Paris (Code immeuble envoyé le matin)",
+    hostName: "Camille · Atelier Marais Conciergerie",
+    hostPhone: "+33612345678",
+    brandName: "Atelier Marais",
+    whiteLabel: false,
+    currency: "EUR",
+    welcomeMessage:
+      "Bienvenue au Loft Lumière ! Tout est prêt pour votre séjour au cœur du Marais. Scannez, copiez le Wi-Fi en 1 clic ou posez n'importe quelle question à votre concierge IA 24h/24.",
+    wifiName: "LoftMarais_Fibre5G",
+    wifiPassword: "Marais2026!",
+    checkInTime: "15h00 – 22h00 (arrivée autonome 24h/24)",
+    checkOutTime: "11h00",
+    accessInstructions:
+      "Porte rue : code 4829A. Cour intérieure, bâtiment B au fond à gauche, 2ᵉ étage porte droite. Boîte à clés noire à droite de la porte : code 7391 puis poussez le loquet vers le bas.",
+    checkOutInstructions:
+      "Merci d'éteindre la climatisation et les lumières, de déposer les serviettes utilisées dans la douche, de jeter les poubelles dans le local cour (porte grise) et de remettre les clés dans la boîte à clés (code 7391).",
+    appliancesGuide:
+      "• Climatisation / Chauffage : télécommande blanche murale à côté du canapé, mode Soleil (chauffage) ou Flocon (froid), 21°C recommandé.\n• Machine Nespresso : capsules offertes dans le tiroir gauche, bouton gauche = expresso, bouton droit = lungo.\n• Lave-linge séchant : programme 30 min Express sur la position 4, dosettes sous l'évier.\n• Smart TV : Netflix et YouTube déjà connectés sur la télécommande Samsung.",
+    parkingInfo:
+      "Parking Indigo Temple (132 rue du Temple, à 4 min à pied, ~32 €/24h). Métro Filles du Calvaire (Ligne 8) à 3 min et Arts et Métiers (Lignes 3 & 11) à 5 min.",
+    houseRules: [
+      "Logement strictement non-fumeur (détecteur sensible).",
+      "Merci de respecter le calme de l'immeuble après 22h00.",
+      "Pas de fêtes ni d'invités supplémentaires non déclarés.",
+      "Animaux non admis sans accord préalable.",
+    ],
+    localTips: [
+      {
+        id: "tip-1",
+        category: "restaurant",
+        name: "Marché des Enfants Rouges",
+        distance: "2 min à pied",
+        note: "Le plus vieux marché couvert de Paris — stands libanais, japonais et marocain excellents.",
+      },
+      {
+        id: "tip-2",
+        category: "restaurant",
+        name: "Boulangerie Poilâne / Du Pain et des Idées",
+        distance: "4 min à pied",
+        note: "Croissants chauds dès 7h00, idéal pour le petit-déjeuner.",
+      },
+      {
+        id: "tip-3",
+        category: "supermarket",
+        name: "Monoprix & Franprix Rue de Bretagne",
+        distance: "3 min à pied",
+        note: "Ouvert tous les jours jusqu'à 22h00 (dimanche 20h00).",
+      },
+      {
+        id: "tip-4",
+        category: "transport",
+        name: "RER B Châtelet-Les Halles (Direct CDG / Orly)",
+        distance: "12 min à pied",
+        note: "Trajet direct vers l'aéroport Paris-CDG en 35 min.",
+      },
+    ],
+    extras: [
+      {
+        id: "ext-late-checkout",
+        title: "Départ tardif (+2h jusqu'à 13h00)",
+        description: "Profitez de votre matinée sans stress et gardez l'appartement jusqu'à 13h.",
+        price: 25,
+        currency: "EUR",
+        icon: "clock",
+        enabled: true,
+      },
+      {
+        id: "ext-airport",
+        title: "Chauffeur privé Aéroport CDG / Orly",
+        description: "Berline confortable avec pancarte nominative, suivi de vol inclus.",
+        price: 65,
+        currency: "EUR",
+        icon: "car",
+        enabled: true,
+      },
+      {
+        id: "ext-early-checkin",
+        title: "Arrivée anticipée (dès 12h00)",
+        description: "Déposez vos valises et installez-vous plus tôt selon disponibilité.",
+        price: 25,
+        currency: "EUR",
+        icon: "key",
+        enabled: true,
+      },
+      {
+        id: "ext-cleaning",
+        title: "Ménage intermédiaire & draps frais",
+        description: "Passage complet de notre équipe ménage + changement linge de lit & serviettes.",
+        price: 45,
+        currency: "EUR",
+        icon: "sparkles",
+        enabled: true,
+      },
+    ],
+    viewsCount: 142,
+    chatsCount: 68,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-09T07:00:00.000Z",
+  },
+  {
+    id: "prop-villa-teranga",
+    slug: "villa-teranga-dakar",
+    name: "Villa Teranga — Almadies",
+    city: "Dakar",
+    country: "Sénégal",
+    addressHint: "Zone 12 Almadies, à 3 min de la Pointe des Almadies",
+    hostName: "Sadikh · Teranga Stay",
+    hostPhone: "+221778771818",
+    brandName: "Teranga Stay",
+    whiteLabel: false,
+    currency: "EUR",
+    welcomeMessage:
+      "Dalal ak diam ! Bienvenue à la Villa Teranga aux Almadies. Retrouvez votre Wi-Fi Fibre, le guide piscine & clim, et votre concierge IA disponible 24h/24.",
+    wifiName: "Teranga_Fibre_Orange",
+    wifiPassword: "Teranga221!",
+    checkInTime: "14h00 – 23h00 (gardien 24h/24)",
+    checkOutTime: "12h00",
+    accessInstructions:
+      "À votre arrivée devant le portail gris, sonnez chez le gardien Moussa (présent 24h/24) en indiquant votre nom de réservation. Il vous remettra le badge et le trousseau.",
+    checkOutInstructions:
+      "Éteignez les climatiseurs des chambres, fermez les baies vitrées côté piscine et remettez les clés directement au gardien avant 12h00.",
+    appliancesGuide:
+      "• Climatisation : interrupteur mural général à côté de la porte de chaque chambre + télécommande réglée sur 23°C.\n• Groupe électrogène : bascule automatique en 15 secondes en cas de coupure Senelec.\n• Piscine privée : éclairage nocturne via le bouton à droite de la baie vitrée du salon.",
+    parkingInfo: "Place de parking privée et sécurisée à l'intérieur de la cour (2 véhicules).",
+    houseRules: [
+      "Respect du voisinage calme après 23h00 autour de la piscine.",
+      "Interdiction de fumer à l'intérieur des chambres (terrasse autorisée).",
+      "Signalez immédiatement tout souci technique sur WhatsApp.",
+    ],
+    localTips: [
+      {
+        id: "tip-dkr-1",
+        category: "restaurant",
+        name: "Chez Fatou / La Pointe des Almadies",
+        distance: "4 min en voiture",
+        note: "Poissons grillés face à l'océan, coucher de soleil magnifique.",
+      },
+      {
+        id: "tip-dkr-2",
+        category: "supermarket",
+        name: "Auchan Almadies & Brioche Dorée",
+        distance: "3 min en voiture",
+        note: "Courses, boulangerie, distributeur GAB sur place.",
+      },
+      {
+        id: "tip-dkr-3",
+        category: "transport",
+        name: "Aéroport AIBD (Blaise Diagne)",
+        distance: "55 min via autoroute à péage",
+        note: "Nous pouvons réserver un chauffeur fiable climatisé depuis l'onglet Extras.",
+      },
+    ],
+    extras: [
+      {
+        id: "ext-dkr-aibd",
+        title: "Transfert Aéroport AIBD (Berline climatisée)",
+        description: "Chauffeur ponctuel avec péage autoroute inclus.",
+        price: 45,
+        currency: "EUR",
+        icon: "car",
+        enabled: true,
+      },
+      {
+        id: "ext-dkr-late",
+        title: "Départ tardif jusqu'à 16h00",
+        description: "Idéal pour les vols du soir vers l'Europe.",
+        price: 30,
+        currency: "EUR",
+        icon: "clock",
+        enabled: true,
+      },
+      {
+        id: "ext-dkr-chef",
+        title: "Cuisinière privée (Thiéboudienne / Yassa)",
+        description: "Repas sénégalais maison préparé sur place pour jusqu'à 4 personnes.",
+        price: 35,
+        currency: "EUR",
+        icon: "utensils",
+        enabled: true,
+      },
+    ],
+    viewsCount: 94,
+    chatsCount: 41,
+    createdAt: "2026-12-03T12:00:00.000Z",
+    updatedAt: "2026-12-09T07:00:00.000Z",
+  },
+];
+
+const DEFAULT_ORDERS: ExtraOrder[] = [
+  {
+    id: "ord-demo-1",
+    propertyId: "prop-loft-marais",
+    propertySlug: "loft-marais-paris",
+    propertyName: "Loft Lumière — Le Marais",
+    extraId: "ext-late-checkout",
+    extraTitle: "Départ tardif (+2h jusqu'à 13h00)",
+    price: 25,
+    currency: "EUR",
+    guestName: "Sarah Mitchell",
+    guestContact: "+44 7700 900123",
+    preferredTime: "Dimanche 13h00",
+    note: "Our Eurostar is at 15:13, thank you!",
+    status: "confirmed",
+    createdAt: "2026-12-08T18:30:00.000Z",
+  },
+];
+
+let memoryStore: StoreData | null = null;
+
+function ensureInitialStore(): StoreData {
+  if (memoryStore) return memoryStore;
+  try {
+    if (fs.existsSync(STORE_PATH)) {
+      const raw = fs.readFileSync(STORE_PATH, "utf8");
+      const parsed = JSON.parse(raw) as StoreData;
+      if (Array.isArray(parsed.properties) && Array.isArray(parsed.orders)) {
+        memoryStore = parsed;
+        return memoryStore;
+      }
+    }
+  } catch {
+    // Fallback to defaults
+  }
+
+  memoryStore = {
+    properties: structuredClone(DEFAULT_PROPERTIES),
+    orders: structuredClone(DEFAULT_ORDERS),
+  };
+  saveStore(memoryStore);
+  return memoryStore;
+}
+
+function saveStore(data: StoreData): void {
+  memoryStore = data;
+  try {
+    const dir = path.dirname(STORE_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Read-only serverless filesystem fallback: keep in memoryStore
+  }
+}
+
+export function slugifyPropertyName(name: string, city?: string): string {
+  const base = `${name} ${city || ""}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return base || `logement-${crypto.randomBytes(3).toString("hex")}`;
+}
+
+export function listProperties(): Property[] {
+  return ensureInitialStore().properties;
+}
+
+export function getPropertyBySlug(slug: string): Property | null {
+  const clean = slug.trim().toLowerCase();
+  return (
+    ensureInitialStore().properties.find((p) => p.slug.toLowerCase() === clean) ?? null
+  );
+}
+
+export function incrementPropertyViews(slug: string): void {
+  const store = ensureInitialStore();
+  const prop = store.properties.find((p) => p.slug === slug);
+  if (!prop) return;
+  prop.viewsCount += 1;
+  saveStore(store);
+}
+
+export function incrementPropertyChats(slug: string): void {
+  const store = ensureInitialStore();
+  const prop = store.properties.find((p) => p.slug === slug);
+  if (!prop) return;
+  prop.chatsCount += 1;
+  saveStore(store);
+}
+
+export function createProperty(input: Partial<Property>): Property {
+  const store = ensureInitialStore();
+  const name = (input.name || "Nouveau logement").trim();
+  const city = (input.city || "Paris").trim();
+  let slug = input.slug ? slugifyPropertyName(input.slug) : slugifyPropertyName(name, city);
+  if (store.properties.some((p) => p.slug === slug)) {
+    slug = `${slug}-${crypto.randomBytes(2).toString("hex")}`;
+  }
+
+  const now = new Date().toISOString();
+  const currency = input.currency || "EUR";
+  const created: Property = {
+    id: `prop-${crypto.randomUUID().slice(0, 8)}`,
+    slug,
+    name,
+    city,
+    country: (input.country || "France").trim(),
+    addressHint: (input.addressHint || "").trim(),
+    hostName: (input.hostName || "Votre Hôte").trim(),
+    hostPhone: (input.hostPhone || "").trim(),
+    brandName: (input.brandName || "").trim() || undefined,
+    whiteLabel: Boolean(input.whiteLabel),
+    currency,
+    welcomeMessage:
+      (input.welcomeMessage || "").trim() ||
+      `Bienvenue à ${name} ! Retrouvez votre Wi-Fi, le guide du logement et votre concierge IA disponible 24h/24.`,
+    wifiName: (input.wifiName || "WiFi_Appartement").trim(),
+    wifiPassword: (input.wifiPassword || "A_Renseigner").trim(),
+    checkInTime: (input.checkInTime || "15h00").trim(),
+    checkOutTime: (input.checkOutTime || "11h00").trim(),
+    accessInstructions:
+      (input.accessInstructions || "").trim() ||
+      "Les codes d'accès et instructions d'arrivée sont envoyés le matin de votre arrivée.",
+    checkOutInstructions:
+      (input.checkOutInstructions || "").trim() ||
+      "Merci d'éteindre lumières et clim, de fermer les fenêtres et de laisser les clés à l'endroit prévu.",
+    appliancesGuide:
+      (input.appliancesGuide || "").trim() ||
+      "• Wi-Fi haut débit inclus\n• Cuisine équipée et machine à café à disposition",
+    parkingInfo: (input.parkingInfo || "").trim() || "Stationnement public à proximité.",
+    houseRules:
+      Array.isArray(input.houseRules) && input.houseRules.length > 0
+        ? input.houseRules.filter(Boolean)
+        : ["Logement non-fumeur.", "Calme souhaité après 22h00.", "Pas de fêtes."],
+    localTips: Array.isArray(input.localTips) ? input.localTips : [],
+    extras:
+      Array.isArray(input.extras) && input.extras.length > 0
+        ? input.extras
+        : [
+            {
+              id: `ext-${crypto.randomUUID().slice(0, 6)}`,
+              title: "Départ tardif (+2h)",
+              description: "Gardez le logement 2 heures de plus le jour du départ.",
+              price: currency === "XOF" ? 15000 : 25,
+              currency,
+              icon: "clock",
+              enabled: true,
+            },
+            {
+              id: `ext-${crypto.randomUUID().slice(0, 6)}`,
+              title: "Transfert Aéroport privé",
+              description: "Chauffeur ponctuel devant la porte à l'heure de votre choix.",
+              price: currency === "XOF" ? 30000 : 55,
+              currency,
+              icon: "car",
+              enabled: true,
+            },
+          ],
+    viewsCount: 0,
+    chatsCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  store.properties.unshift(created);
+  saveStore(store);
+  return created;
+}
+
+export function updateProperty(slug: string, patch: Partial<Property>): Property | null {
+  const store = ensureInitialStore();
+  const idx = store.properties.findIndex((p) => p.slug === slug);
+  if (idx === -1) return null;
+  const current = store.properties[idx];
+  const updated: Property = {
+    ...current,
+    ...patch,
+    id: current.id,
+    slug: current.slug,
+    updatedAt: new Date().toISOString(),
+  };
+  store.properties[idx] = updated;
+  saveStore(store);
+  return updated;
+}
+
+export function deleteProperty(slug: string): boolean {
+  const store = ensureInitialStore();
+  const before = store.properties.length;
+  store.properties = store.properties.filter((p) => p.slug !== slug);
+  if (store.properties.length === before) return false;
+  saveStore(store);
+  return true;
+}
+
+export function listOrders(): ExtraOrder[] {
+  return ensureInitialStore().orders;
+}
+
+export function createOrder(input: Omit<ExtraOrder, "id" | "status" | "createdAt">): ExtraOrder {
+  const store = ensureInitialStore();
+  const order: ExtraOrder = {
+    ...input,
+    id: `ord-${crypto.randomUUID().slice(0, 8)}`,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  };
+  store.orders.unshift(order);
+  saveStore(store);
+  return order;
+}
+
+export function updateOrderStatus(
+  orderId: string,
+  status: ExtraOrder["status"]
+): ExtraOrder | null {
+  const store = ensureInitialStore();
+  const order = store.orders.find((o) => o.id === orderId);
+  if (!order) return null;
+  order.status = status;
+  saveStore(store);
+  return order;
+}
