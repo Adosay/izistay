@@ -500,6 +500,76 @@ export function LandingClient() {
         </div>
       </section>
 
+      {/* FAQ SEO */}
+      <section className="border-t border-white/10 py-14 bg-[#0A1310]">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 space-y-8">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              {t("Questions fréquentes", "Frequently Asked Questions")}
+            </p>
+            <h2 className="text-2xl font-black text-white">
+              {t(
+                "Tout savoir sur le Concierge IA & livret d'accueil QR Code IZISTAY",
+                "Everything about IZISTAY AI Concierge & QR Welcome Book"
+              )}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {[
+              {
+                q: t(
+                  "Comment fonctionne le Concierge IA Airbnb IZISTAY ?",
+                  "How does the IZISTAY Airbnb AI Concierge work?"
+                ),
+                a: t(
+                  "Vous renseignez votre logement en 60 secondes (ou en collant votre annonce Airbnb). IZISTAY génère une affiche QR code PDF : vos voyageurs la scannent, copient le Wi-Fi en 1 clic et discutent 24h/24 dans leur langue.",
+                  "Add your listing details in 60 seconds (or paste your Airbnb listing). IZISTAY generates a print-ready QR poster: guests scan it for 1-tap Wi-Fi and 24/7 multilingual chat."
+                ),
+              },
+              {
+                q: t(
+                  "Les voyageurs doivent-ils télécharger une application ?",
+                  "Do guests need to download an app?"
+                ),
+                a: t(
+                  "Non, zéro téléchargement et zéro compte à créer. Un simple scan avec l'appareil photo du téléphone ouvre instantanément le livret et le Concierge IA.",
+                  "No app download or sign-up required. Scanning the QR code with any phone camera opens the guidebook instantly."
+                ),
+              },
+              {
+                q: t(
+                  "Comment rentabiliser IZISTAY grâce aux extras ?",
+                  "How do paid stay extras pay for IZISTAY?"
+                ),
+                a: t(
+                  "Proposez vos propres options payantes (départ tardif à 25 €, transfert aéroport, ménage extra, lit bébé). Un seul départ tardif vendu rembourse déjà votre abonnement mensuel.",
+                  "Offer your own upsells (25 € late check-out, airport pickup, extra cleaning). Just one late check-out pays for the entire month."
+                ),
+              },
+              {
+                q: t(
+                  "Le mode marque blanche est-il inclus pour les conciergeries ?",
+                  "Is white-label branding available for concierges?"
+                ),
+                a: t(
+                  "Oui, dès le plan Conciergerie (49 €/mois jusqu'à 15 logements), vous affichez votre propre marque et masquez le badge IZISTAY sur la vue voyageur et l'affiche QR PDF.",
+                  "Yes, starting on Concierge Pro ($49/mo for up to 15 listings), you showcase your own brand and remove the IZISTAY badge."
+                ),
+              },
+            ].map((item) => (
+              <div
+                key={item.q}
+                className="rounded-2xl border border-white/10 bg-[#0F1B17] p-5 space-y-2"
+              >
+                <h3 className="text-sm font-black text-white">{item.q}</h3>
+                <p className="text-xs leading-relaxed text-zinc-400">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <footer className="border-t border-white/10 py-8 text-center text-xs text-zinc-500">
         <p>© {new Date().getFullYear()} IZISTAY — Concierge IA & Livret d&apos;Accueil Airbnb.</p>
       </footer>
