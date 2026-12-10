@@ -43,6 +43,8 @@ export const config = {
     "/admin/:path*",
     "/auth",
     "/api/admin/:path*",
+    "/api/billing/checkout",
+    "/api/billing/verify",
     "/api/properties/:path*",
     "/api/orders/:path*",
   ],

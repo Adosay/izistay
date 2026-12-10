@@ -1,20 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Bot,
   Check,
   Copy,
+  CreditCard,
   Crown,
   ExternalLink,
   Home,
   LogOut,
+  MessageCircle,
   MessageSquare,
   Pencil,
   Plus,
   QrCode,
+  Smartphone,
   Sparkles,
   Trash2,
   TrendingUp,
@@ -24,6 +27,10 @@ import {
 import type { CurrentHost } from "@/lib/auth";
 import { HOST_PLANS } from "@/lib/plans";
 import type { ExtraOrder, Property } from "@/lib/types";
+
+const WHATSAPP_CLOSING_NUMBER = (
+  process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT_NUMBER || "221778771818"
+).replace(/\D/g, "");
 
 export function HostDashboardClient({
   host,
@@ -41,14 +48,77 @@ export function HostDashboardClient({
   };
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [properties, setProperties] = useState<Property[]>(initialProperties);
   const [orders, setOrders] = useState<ExtraOrder[]>(initialOrders);
   const [showCreate, setShowCreate] = useState(false);
   const [showPlans, setShowPlans] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [billingBusy, setBillingBusy] = useState<string | null>(null);
+  const [billingError, setBillingError] = useState<string | null>(null);
+  const [billingPhone, setBillingPhone] = useState("");
+  const [paymentBanner, setPaymentBanner] = useState<string | null>(null);
 
   const planDef = HOST_PLANS[host.plan];
+
+  useEffect(() => {
+    const paymentState = searchParams.get("payment");
+    if (paymentState !== "return") return;
+    const sale = searchParams.get("sale") || "";
+    const planParam = searchParams.get("plan") || "";
+    if (!sale) return;
+
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/billing/verify?sale=${encodeURIComponent(sale)}&plan=${encodeURIComponent(planParam)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json()) as { activated?: boolean; plan?: string };
+        if (data.activated) {
+          setPaymentBanner(
+            `Paiement confirmé ! Votre plan IZISTAY ${(data.plan || planParam).toUpperCase()} est maintenant actif.`
+          );
+          router.refresh();
+        }
+      } catch {
+        // ignore
+      }
+    })();
+  }, [searchParams, router]);
+
+  async function startCheckout(
+    plan: "host" | "conciergerie" | "agence",
+    method: "card" | "mobile_money"
+  ) {
+    setBillingBusy(`${plan}:${method}`);
+    setBillingError(null);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan,
+          method,
+          customerPhone: billingPhone.trim() || undefined,
+        }),
+      });
+      const data = (await res.json()) as { checkoutUrl?: string; error?: string };
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      setBillingError(
+        data.error ||
+          "Paiement automatique indisponible — utilisez le bouton WhatsApp Express ci-dessous."
+      );
+    } catch {
+      setBillingError("Erreur réseau. Réessayez ou cliquez sur WhatsApp Express.");
+    } finally {
+      setBillingBusy(null);
+    }
+  }
 
   // Create form state
   const [rawListingText, setRawListingText] = useState("");
@@ -256,6 +326,19 @@ export function HostDashboardClient({
       </header>
 
       <main className="mx-auto max-w-6xl space-y-8 px-4 pt-6 sm:px-6">
+        {paymentBanner && (
+          <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-100 flex items-center justify-between gap-2">
+            <span>✓ {paymentBanner}</span>
+            <button
+              type="button"
+              onClick={() => setPaymentBanner(null)}
+              className="text-emerald-200 hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {host.mode === "local" && (
           <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-2">
             <span>
@@ -504,11 +587,32 @@ export function HostDashboardClient({
               </button>
             </div>
 
+            {billingError && (
+              <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+                ⚠️ {billingError}
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-white/10 bg-[#070E0C] p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs text-zinc-300 font-semibold">
+                📱 Numéro téléphone / Mobile Money (recommandé pour Wave / Orange Money) :
+              </label>
+              <input
+                type="tel"
+                value={billingPhone}
+                onChange={(e) => setBillingPhone(e.target.value)}
+                placeholder="+33 6 ... ou +221 77 ..."
+                className="w-full sm:w-64 rounded-xl border border-white/15 bg-[#0D1714] px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+              />
+            </div>
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {(["host", "conciergerie", "agence"] as const).map((pid) => {
                 const p = HOST_PLANS[pid];
-                const url = checkoutUrls[pid];
+                const staticUrl = checkoutUrls[pid];
                 const isCurrent = host.plan === pid;
+                const waText = `Bonjour IZISTAY ! Je souhaite activer le plan ${p.name} (${p.priceEur} €/mois) pour mon compte ${host.email}.`;
+                const waHref = `https://wa.me/${WHATSAPP_CLOSING_NUMBER}?text=${encodeURIComponent(waText)}`;
                 return (
                   <div
                     key={pid}
@@ -536,19 +640,54 @@ export function HostDashboardClient({
                       <span className="block rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-2 text-center text-xs font-bold text-emerald-300">
                         Plan actif
                       </span>
-                    ) : url ? (
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded-xl bg-emerald-400 py-2 text-center text-xs font-black text-[#06130E] hover:bg-emerald-300"
-                      >
-                        Activer {p.name} →
-                      </a>
                     ) : (
-                      <p className="rounded-xl border border-white/10 bg-white/5 p-2 text-center text-[11px] text-zinc-400">
-                        Configure <code>NEXT_PUBLIC_CHECKOUT_URL_{pid.toUpperCase()}</code>
-                      </p>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          disabled={billingBusy !== null}
+                          onClick={() => void startCheckout(pid, "card")}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-400 py-2.5 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-50"
+                        >
+                          <CreditCard className="h-3.5 w-3.5" />
+                          <span>
+                            {billingBusy === `${pid}:card`
+                              ? "Redirection…"
+                              : `Carte bancaire (${p.priceEur} €)`}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={billingBusy !== null}
+                          onClick={() => void startCheckout(pid, "mobile_money")}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-2 text-[11px] font-bold text-zinc-200 hover:bg-white/10 transition disabled:opacity-50"
+                        >
+                          <Smartphone className="h-3.5 w-3.5 text-sky-400" />
+                          <span>
+                            {billingBusy === `${pid}:mobile_money`
+                              ? "Redirection…"
+                              : "Wave / Orange Money"}
+                          </span>
+                        </button>
+                        {staticUrl && (
+                          <a
+                            href={staticUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block text-center text-[10px] text-zinc-400 underline hover:text-white"
+                          >
+                            Lien de paiement direct →
+                          </a>
+                        )}
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 py-1.5 text-[11px] font-bold text-[#4ADE80] hover:bg-[#25D366]/20 transition"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>Activation WhatsApp (2 min)</span>
+                        </a>
+                      </div>
                     )}
                   </div>
                 );

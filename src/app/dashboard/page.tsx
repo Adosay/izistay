@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentHost } from "@/lib/auth";
 import { getCheckoutUrlForPlan } from "@/lib/plans";
@@ -18,15 +19,17 @@ export default async function DashboardPage() {
   ]);
 
   return (
-    <HostDashboardClient
-      host={host}
-      initialProperties={properties}
-      initialOrders={orders}
-      checkoutUrls={{
-        host: getCheckoutUrlForPlan("host"),
-        conciergerie: getCheckoutUrlForPlan("conciergerie"),
-        agence: getCheckoutUrlForPlan("agence"),
-      }}
-    />
+    <Suspense fallback={<div className="p-8 text-xs text-zinc-400">Chargement…</div>}>
+      <HostDashboardClient
+        host={host}
+        initialProperties={properties}
+        initialOrders={orders}
+        checkoutUrls={{
+          host: getCheckoutUrlForPlan("host"),
+          conciergerie: getCheckoutUrlForPlan("conciergerie"),
+          agence: getCheckoutUrlForPlan("agence"),
+        }}
+      />
+    </Suspense>
   );
 }

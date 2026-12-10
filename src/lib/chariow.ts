@@ -1,0 +1,435 @@
+import crypto from "node:crypto";
+import { HOST_PLANS, normalizeHostPlan, type HostPlan } from "@/lib/plans";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+
+const CHARIOW_API_BASE_DEFAULT = "https://api.chariow.com/v1";
+const PRODUCT_CACHE_TTL_MS = 10 * 60 * 1000;
+
+export type PaidHostPlan = Exclude<HostPlan, "free">;
+
+export interface ChariowConfig {
+  apiKey: string;
+  webhookSecret: string;
+  apiUrl: string;
+  configured: boolean;
+  explicitProductIds: Partial<Record<PaidHostPlan, string>>;
+}
+
+export function getChariowConfig(): ChariowConfig {
+  const apiKey = (process.env.CHARIOW_API_KEY || "").trim();
+  const webhookSecret = (process.env.CHARIOW_WEBHOOK_SECRET || "").trim();
+  const apiUrl = (process.env.CHARIOW_API_URL || CHARIOW_API_BASE_DEFAULT)
+    .trim()
+    .replace(/\/$/, "");
+
+  const explicitProductIds: Partial<Record<PaidHostPlan, string>> = {};
+  const hostId = (process.env.CHARIOW_PRODUCT_ID_HOST || "").trim();
+  const concId = (process.env.CHARIOW_PRODUCT_ID_CONCIERGERIE || "").trim();
+  const agId = (process.env.CHARIOW_PRODUCT_ID_AGENCE || "").trim();
+  if (hostId) explicitProductIds.host = hostId;
+  if (concId) explicitProductIds.conciergerie = concId;
+  if (agId) explicitProductIds.agence = agId;
+
+  return {
+    apiKey,
+    webhookSecret,
+    apiUrl,
+    configured: Boolean(apiKey),
+    explicitProductIds,
+  };
+}
+
+let cachedProducts: {
+  expiresAt: number;
+  map: Partial<Record<PaidHostPlan, string>>;
+} | null = null;
+
+function extractStatusString(raw: unknown): string {
+  if (typeof raw === "string") return raw.trim().toLowerCase();
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    return extractStatusString(obj.value ?? obj.slug ?? obj.name ?? obj.label);
+  }
+  return "";
+}
+
+function classifyIziStayProduct(item: Record<string, unknown>): PaidHostPlan | null {
+  const name = String(item.name ?? item.title ?? "").toLowerCase();
+  const slug = String(item.slug ?? "").toLowerCase();
+  const status = extractStatusString(item.status);
+  if (status && ["draft", "unpublished", "archived", "deleted", "inactive"].includes(status)) {
+    return null;
+  }
+  if (!name.includes("izistay") && !slug.includes("izistay")) return null;
+  if (name.includes("agence") || name.includes("agency") || slug.includes("agence")) {
+    return "agence";
+  }
+  if (name.includes("conciergerie") || name.includes("concierge") || slug.includes("conciergerie")) {
+    return "conciergerie";
+  }
+  if (name.includes("host") || name.includes("hote") || name.includes("hôte") || slug.includes("host")) {
+    return "host";
+  }
+  return null;
+}
+
+function unwrapProductsArray(body: Record<string, unknown>): Record<string, unknown>[] {
+  if (Array.isArray(body.data)) return body.data as Record<string, unknown>[];
+  if (body.data && typeof body.data === "object") {
+    const nested = body.data as Record<string, unknown>;
+    if (Array.isArray(nested.data)) return nested.data as Record<string, unknown>[];
+    if (Array.isArray(nested.items)) return nested.items as Record<string, unknown>[];
+    if (Array.isArray(nested.products)) return nested.products as Record<string, unknown>[];
+  }
+  if (Array.isArray(body.products)) return body.products as Record<string, unknown>[];
+  return [];
+}
+
+function extractChariowError(body: Record<string, unknown>, status: number): string {
+  const msg = typeof body.message === "string" ? body.message : "";
+  const errors =
+    body.errors && typeof body.errors === "object"
+      ? Object.values(body.errors as Record<string, unknown>)
+          .flat()
+          .map(String)
+          .filter(Boolean)
+          .join(" ")
+      : "";
+  const detail = [msg, errors].filter(Boolean).join(" — ");
+  return detail ? `Chariow (${status}): ${detail}` : `Erreur Chariow (${status}).`;
+}
+
+export async function discoverIziStayChariowProducts(forceRefresh = false): Promise<{
+  map: Partial<Record<PaidHostPlan, string>>;
+  totalProducts: number;
+}> {
+  const cfg = getChariowConfig();
+  if (!cfg.configured) throw new Error("CHARIOW_API_KEY non configurée.");
+
+  if (!forceRefresh && cachedProducts && Date.now() < cachedProducts.expiresAt) {
+    return { map: cachedProducts.map, totalProducts: Object.keys(cachedProducts.map).length };
+  }
+
+  const discovered: Partial<Record<PaidHostPlan, string>> = { ...cfg.explicitProductIds };
+  let nextUrl: string | null = `${cfg.apiUrl}/products?per_page=50`;
+  let pages = 0;
+  let totalProducts = 0;
+
+  while (nextUrl && pages < 5) {
+    pages += 1;
+    const res = await fetch(nextUrl, {
+      headers: {
+        Authorization: `Bearer ${cfg.apiKey}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      throw new Error(extractChariowError(errBody, res.status));
+    }
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    const items = unwrapProductsArray(body);
+    totalProducts += items.length;
+    for (const item of items) {
+      const id = String(item.id ?? "").trim();
+      if (!id) continue;
+      const plan = classifyIziStayProduct(item);
+      if (plan && !discovered[plan]) discovered[plan] = id;
+    }
+    if (discovered.host && discovered.conciergerie && discovered.agence) break;
+    const pagination =
+      body.pagination && typeof body.pagination === "object"
+        ? (body.pagination as Record<string, unknown>)
+        : {};
+    nextUrl =
+      pagination.has_more_pages && typeof pagination.next_page_url === "string"
+        ? pagination.next_page_url
+        : null;
+  }
+
+  cachedProducts = { expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS, map: discovered };
+  return { map: discovered, totalProducts };
+}
+
+export async function createIziStayChariowCheckout(params: {
+  userId: string;
+  userEmail: string;
+  userName: string;
+  plan: PaidHostPlan;
+  method: "card" | "mobile_money";
+  customerPhone?: string | null;
+  customerIp?: string | null;
+  redirectUrl: string;
+}): Promise<{ saleId: string; checkoutUrl: string; productId: string }> {
+  const cfg = getChariowConfig();
+  if (!cfg.configured) throw new Error("CHARIOW_API_KEY non configurée.");
+
+  const { map } = await discoverIziStayChariowProducts(false);
+  const productId = map[params.plan];
+  if (!productId) {
+    throw new Error(
+      `Produit Chariow "IZISTAY ${HOST_PLANS[params.plan].name}" introuvable. Publie-le sur ta boutique Chariow ou renseigne CHARIOW_PRODUCT_ID_${params.plan.toUpperCase()}.`
+    );
+  }
+
+  const nameParts = (params.userName || params.userEmail.split("@")[0] || "Client")
+    .trim()
+    .split(/\s+/);
+  const firstName = (nameParts[0] || "Client").slice(0, 40);
+  const lastName = (nameParts.slice(1).join(" ") || "IZISTAY").slice(0, 60);
+
+  const phoneDigits = (params.customerPhone || "").replace(/\D/g, "").replace(/^00/, "");
+  const phonePayload =
+    phoneDigits.length >= 8
+      ? phoneDigits.startsWith("33")
+        ? { number: phoneDigits.slice(2), country_code: "FR" }
+        : phoneDigits.startsWith("221")
+        ? { number: phoneDigits.slice(3), country_code: "SN" }
+        : phoneDigits.startsWith("225")
+        ? { number: phoneDigits.slice(3), country_code: "CI" }
+        : phoneDigits.startsWith("212")
+        ? { number: phoneDigits.slice(3), country_code: "MA" }
+        : { number: phoneDigits, country_code: params.method === "mobile_money" ? "SN" : "FR" }
+      : { number: params.method === "mobile_money" ? "770000000" : "600000000", country_code: params.method === "mobile_money" ? "SN" : "FR" };
+
+  const basePayload: Record<string, unknown> = {
+    product_id: productId,
+    email: params.userEmail,
+    first_name: firstName,
+    last_name: lastName,
+    phone: phonePayload,
+    redirect_url: params.redirectUrl,
+    custom_metadata: {
+      app: "izistay",
+      user_id: params.userId,
+      plan: params.plan,
+      method: params.method,
+    },
+  };
+
+  if (params.method === "card") {
+    basePayload.payment_currency = "EUR";
+  }
+  const cleanIp = (params.customerIp || "").trim();
+  if (cleanIp && cleanIp !== "127.0.0.1" && cleanIp !== "::1") {
+    basePayload.customer_ip = cleanIp;
+  }
+
+  const headers = {
+    Authorization: `Bearer ${cfg.apiKey}`,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+
+  let res = await fetch(`${cfg.apiUrl}/checkout`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(basePayload),
+    signal: AbortSignal.timeout(20000),
+  });
+
+  if (!res.ok && (res.status === 400 || res.status === 422)) {
+    const fallback = { ...basePayload };
+    delete fallback.customer_ip;
+    res = await fetch(`${cfg.apiUrl}/checkout`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(fallback),
+      signal: AbortSignal.timeout(20000),
+    });
+  }
+
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(extractChariowError(json, res.status));
+
+  const data =
+    json.data && typeof json.data === "object" ? (json.data as Record<string, unknown>) : json;
+  const sale =
+    data.sale && typeof data.sale === "object" ? (data.sale as Record<string, unknown>) : {};
+  const purchase =
+    data.purchase && typeof data.purchase === "object"
+      ? (data.purchase as Record<string, unknown>)
+      : {};
+  const payment =
+    data.payment && typeof data.payment === "object"
+      ? (data.payment as Record<string, unknown>)
+      : purchase.payment && typeof purchase.payment === "object"
+      ? (purchase.payment as Record<string, unknown>)
+      : {};
+
+  const saleId = String(sale.id ?? purchase.id ?? data.sale_id ?? data.id ?? "").trim();
+  const checkoutUrl = String(payment.checkout_url ?? payment.url ?? data.checkout_url ?? "").trim();
+
+  if (!checkoutUrl) {
+    throw new Error("Réponse Chariow incomplète (checkout_url manquante).");
+  }
+  return { saleId, checkoutUrl, productId };
+}
+
+export async function getChariowSaleStatus(saleId: string): Promise<{
+  paid: boolean;
+  failed: boolean;
+  status: string;
+  metadata: Record<string, unknown>;
+  productName?: string;
+}> {
+  const cfg = getChariowConfig();
+  if (!cfg.configured) throw new Error("CHARIOW_API_KEY non configurée.");
+
+  const res = await fetch(`${cfg.apiUrl}/sales/${encodeURIComponent(saleId)}`, {
+    headers: {
+      Authorization: `Bearer ${cfg.apiKey}`,
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new Error(extractChariowError(json, res.status));
+
+  const data =
+    json.data && typeof json.data === "object" ? (json.data as Record<string, unknown>) : json;
+  const saleObj =
+    data.sale && typeof data.sale === "object" ? (data.sale as Record<string, unknown>) : data;
+  const productObj =
+    data.product && typeof data.product === "object"
+      ? (data.product as Record<string, unknown>)
+      : saleObj.product && typeof saleObj.product === "object"
+      ? (saleObj.product as Record<string, unknown>)
+      : {};
+
+  const status = String(saleObj.status ?? data.status ?? "pending").toLowerCase();
+  const paid =
+    ["completed", "successful", "succeeded", "paid", "settled"].includes(status) ||
+    Boolean(saleObj.completed_at);
+  const failed =
+    ["failed", "abandoned", "canceled", "cancelled", "expired", "refunded"].includes(status) ||
+    Boolean(saleObj.failed_at);
+  const metadata = (
+    saleObj.custom_metadata && typeof saleObj.custom_metadata === "object"
+      ? saleObj.custom_metadata
+      : data.custom_metadata && typeof data.custom_metadata === "object"
+      ? data.custom_metadata
+      : {}
+  ) as Record<string, unknown>;
+
+  return {
+    paid,
+    failed,
+    status,
+    metadata,
+    productName: typeof productObj.name === "string" ? productObj.name : undefined,
+  };
+}
+
+export function verifyChariowWebhookSignature(rawBody: string, headers: Headers): boolean {
+  const cfg = getChariowConfig();
+  if (!cfg.webhookSecret) return false;
+  const sigHeader = (
+    headers.get("x-chariow-signature") ||
+    headers.get("X-Chariow-Signature") ||
+    ""
+  ).trim();
+  const received = sigHeader.replace(/^sha256=/i, "").trim();
+  if (!received) return false;
+  const computed = crypto
+    .createHmac("sha256", cfg.webhookSecret)
+    .update(rawBody, "utf8")
+    .digest("hex");
+  try {
+    const a = Buffer.from(received, "hex");
+    const b = Buffer.from(computed, "hex");
+    return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
+export function inferIziStayPlan(params: {
+  metadataPlan?: unknown;
+  productName?: string;
+}): PaidHostPlan | null {
+  if (typeof params.metadataPlan === "string") {
+    const p = normalizeHostPlan(params.metadataPlan);
+    if (p !== "free") return p;
+  }
+  const name = (params.productName || "").toLowerCase();
+  if (name.includes("agence") || name.includes("agency")) return "agence";
+  if (name.includes("conciergerie") || name.includes("concierge")) return "conciergerie";
+  if (name.includes("host") || name.includes("hote") || name.includes("hôte")) return "host";
+  return null;
+}
+
+export async function recordIziStayPayment(params: {
+  userId: string;
+  plan: PaidHostPlan;
+  amountEur: number;
+  provider: string;
+  externalRef: string;
+  status: "pending" | "succeeded" | "failed";
+}) {
+  const admin = createAdminSupabaseClient();
+  if (!admin) return;
+  try {
+    await admin.from("izistay_payments").upsert(
+      {
+        user_id: params.userId,
+        plan: params.plan,
+        amount: params.amountEur,
+        currency: "EUR",
+        provider: params.provider,
+        external_ref: params.externalRef,
+        status: params.status,
+      },
+      { onConflict: "external_ref" }
+    );
+  } catch {
+    // Table izistay_payments optionnelle tant que la migration 002 n'est pas exécutée
+  }
+}
+
+export async function activateIziStayHostPlan(params: {
+  userId: string;
+  plan: PaidHostPlan;
+  provider: string;
+  externalRef?: string;
+  durationDays?: number;
+}): Promise<boolean> {
+  const admin = createAdminSupabaseClient();
+  if (!admin) return false;
+
+  const days = params.durationDays ?? 30;
+  const endsAt = new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
+
+  const { data: authData } = await admin.auth.admin.getUserById(params.userId);
+  const email = (authData?.user?.email || "").toLowerCase();
+  const meta = (authData?.user?.user_metadata || {}) as Record<string, unknown>;
+
+  const { error } = await admin.from("izistay_profiles").upsert(
+    {
+      id: params.userId,
+      email: email || `host.${params.userId.slice(0, 8)}@izistay.app`,
+      full_name: String(meta.full_name || email.split("@")[0] || "Hôte IZISTAY"),
+      company_name: String(meta.company_name || ""),
+      plan: params.plan,
+      plan_status: "active",
+      plan_ends_at: endsAt,
+      billing_provider: params.provider,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" }
+  );
+
+  if (params.externalRef) {
+    await recordIziStayPayment({
+      userId: params.userId,
+      plan: params.plan,
+      amountEur: HOST_PLANS[params.plan].priceEur,
+      provider: params.provider,
+      externalRef: params.externalRef,
+      status: "succeeded",
+    });
+  }
+
+  return !error;
+}

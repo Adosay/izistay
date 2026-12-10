@@ -6,7 +6,10 @@ import {
   ArrowLeft,
   Bot,
   Building2,
+  Check,
+  Copy,
   ExternalLink,
+  Megaphone,
   QrCode,
   RefreshCw,
   Search,
@@ -74,6 +77,17 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
   const [planFilter, setPlanFilter] = useState<"all" | HostPlan>("all");
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [copiedScript, setCopiedScript] = useState<string | null>(null);
+
+  async function copyScript(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedScript(key);
+      setTimeout(() => setCopiedScript(null), 2200);
+    } catch {
+      // ignore
+    }
+  }
 
   async function loadOverview() {
     setLoading(true);
@@ -367,6 +381,79 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                   );
                 })}
               </div>
+            </section>
+
+            {/* Kit Prospection 0€ pub — Vendre aujourd'hui */}
+            <section className="rounded-3xl border border-amber-400/30 bg-[#121914] p-5 space-y-4">
+              <div className="flex items-center gap-2">
+                <Megaphone className="h-4 w-4 text-amber-300" />
+                <div>
+                  <h2 className="text-base font-black text-white">
+                    Kit Prospection (Vendre aujourd&apos;hui sans budget pub)
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    Copiez un message prêt à envoyer sur Instagram / WhatsApp / Email à 20 conciergeries par jour.
+                  </p>
+                </div>
+              </div>
+
+              {(() => {
+                const origin =
+                  typeof window !== "undefined" ? window.location.origin : "https://izistay.vercel.app";
+                const sampleSlug = data.properties[0]?.slug || "loft-marais-paris";
+                const demoUrl = `${origin}/stay/${sampleSlug}`;
+                const scripts = [
+                  {
+                    id: "ig_fr",
+                    title: "DM Instagram — Conciergerie France / Europe (49 €/mois)",
+                    body: `Bonjour ! Je vois que vous gérez plusieurs logements courte durée.\n\nJ'ai développé IZISTAY : un QR code à poser dans chaque appart qui donne aux voyageurs le Wi-Fi en 1 clic, un Concierge IA 24h/24 dans leur langue (FR/EN/ES/DE/AR) et la réservation de départs tardifs à 25 € (1 seul départ tardif rembourse tout l'abonnement).\n\nTestez une démo live en 10 secondes ici : ${demoUrl}\n\nSi vous voulez, je crée gratuitement la démo d'un de vos logements aujourd'hui !`,
+                  },
+                  {
+                    id: "wa_sn",
+                    title: "WhatsApp — Résidences meublées Dakar / Saly / Marrakech",
+                    body: `Salam / Bonjour ! Je travaille avec des résidences et villas meublées pour automatiser l'accueil des voyageurs (diaspora & touristes).\n\nAvec un QR code dans l'appartement, vos clients ont le Wi-Fi en 1 clic, un concierge IA 24h/24 qui répond dans leur langue, et un bouton pour commander directement vos extras (transfert aéroport, départ tardif, ménage).\n\nRegardez la démo sur téléphone : ${demoUrl}\n\nJe peux vous offrir 7 jours d'essai gratuit sur votre premier logement si ça vous intéresse.`,
+                  },
+                  {
+                    id: "email_ag",
+                    title: "Email froid — Agence / Conciergerie (10+ logements)",
+                    body: `Objet : -80% de messages voyageurs + départs tardifs automatiques\n\nBonjour,\n\nVos équipes répondent probablement chaque semaine aux mêmes questions (code Wi-Fi, boîte à clés, climatisation, restaurants, heure de départ).\n\nNous avons créé IZISTAY : un livret d'accueil digital + Concierge IA multilingue 24h/24 accessible par simple QR code (sans application à télécharger) + boutique d'extras intégrée (late check-out, transfert aéroport).\n\nAperçu en direct (10 sec) : ${demoUrl}\n\nSouhaitez-vous que je vous prépare gratuitement un QR code de test aux couleurs de votre conciergerie pour l'un de vos logements ?\n\nBien cordialement,\nSadikh — IZISTAY`,
+                  },
+                ];
+                return (
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                    {scripts.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#08100D] p-4 space-y-3"
+                      >
+                        <div className="space-y-2">
+                          <p className="text-xs font-black text-amber-300">{s.title}</p>
+                          <p className="whitespace-pre-line text-[11px] leading-relaxed text-zinc-300 line-clamp-6">
+                            {s.body}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void copyScript(s.id, s.body)}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 py-2 text-xs font-black text-[#0A110E] hover:bg-amber-300 transition"
+                        >
+                          {copiedScript === s.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              <span>Message copié !</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copier ce script</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </section>
 
             {/* Tous les logements de la plateforme */}
