@@ -13,6 +13,10 @@ function buildPropertyContext(property: Property): string {
   const tips = property.localTips
     .map((t) => `- [${t.category}] ${t.name} (${t.distance}): ${t.note}`)
     .join("\n");
+  const customSections = (property.customSections || [])
+    .filter((s) => s.title.trim() && s.content.trim())
+    .map((s) => `### ${s.icon ? `${s.icon} ` : ""}${s.title}\n${s.content}`)
+    .join("\n\n");
   const extras = property.extras
     .filter((e) => e.enabled)
     .map((e) => `- ${e.title} (${e.price} ${e.currency}): ${e.description}`)
@@ -30,6 +34,7 @@ function buildPropertyContext(property: Property): string {
     `APPLIANCES & HOME GUIDE:\n${property.appliancesGuide}`,
     `PARKING & TRANSPORT: ${property.parkingInfo}`,
     `HOUSE RULES:\n${property.houseRules.map((r) => `- ${r}`).join("\n")}`,
+    customSections ? `ADDITIONAL HOST SECTIONS:\n${customSections}` : "",
     tips ? `LOCAL RECOMMENDATIONS:\n${tips}` : "",
     extras ? `AVAILABLE PAID EXTRAS:\n${extras}` : "",
   ]
@@ -127,6 +132,17 @@ function deterministicConciergeReply(
       return isFr
         ? `Voici les services disponibles pendant votre séjour (réservables en 1 clic ci-dessous) :\n${list}`
         : `Available stay extras (bookable in 1 click below):\n${list}`;
+    }
+  }
+
+  // Match sur les rubriques personnalisées ajoutées par le concierge
+  for (const sec of property.customSections || []) {
+    const titleWords = sec.title
+      .toLowerCase()
+      .split(/[^a-zà-ÿ0-9]+/i)
+      .filter((w) => w.length >= 4);
+    if (titleWords.some((w) => q.includes(w))) {
+      return `${sec.icon ? `${sec.icon} ` : ""}**${sec.title} :**\n${sec.content}`;
     }
   }
 

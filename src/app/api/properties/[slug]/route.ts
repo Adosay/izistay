@@ -39,11 +39,18 @@ export async function PATCH(
       ? { whiteLabel: planDef.whiteLabel ? Boolean(body.whiteLabel) : false }
       : {}),
   };
-  const updated = await updateProperty(slug, sanitized, host.id);
-  if (!updated) {
-    return NextResponse.json({ error: "Logement introuvable." }, { status: 404 });
+  try {
+    const updated = await updateProperty(slug, sanitized, host.id);
+    if (!updated) {
+      return NextResponse.json({ error: "Logement introuvable." }, { status: 404 });
+    }
+    return NextResponse.json({ property: updated });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Impossible d'enregistrer." },
+      { status: 500 }
+    );
   }
-  return NextResponse.json({ property: updated });
 }
 
 export async function DELETE(

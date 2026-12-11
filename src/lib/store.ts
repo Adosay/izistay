@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import type { ExtraItem, ExtraOrder, LocalTip, Property, StoreData } from "@/lib/types";
+import type { CustomSection, ExtraItem, ExtraOrder, LocalTip, Property, StoreData } from "@/lib/types";
 
 const STORE_PATH = path.resolve(process.cwd(), "data", "izistay_store.json");
 
@@ -67,6 +67,15 @@ const DEFAULT_PROPERTIES: Property[] = [
         name: "RER B Châtelet-Les Halles (Direct CDG / Orly)",
         distance: "12 min à pied",
         note: "Trajet direct vers l'aéroport Paris-CDG en 35 min.",
+      },
+    ],
+    customSections: [
+      {
+        id: "sec-demo-trash",
+        icon: "🗑️",
+        title: "Poubelles & Tri sélectif",
+        content:
+          "Local poubelles dans la cour intérieure (porte grise à gauche). Bac jaune = recyclage (cartons, plastiques), bac vert = ordures ménagères.",
       },
     ],
     extras: [
@@ -163,6 +172,15 @@ const DEFAULT_PROPERTIES: Property[] = [
         name: "Aéroport AIBD (Blaise Diagne)",
         distance: "55 min via autoroute à péage",
         note: "Nous pouvons réserver un chauffeur fiable climatisé depuis l'onglet Extras.",
+      },
+    ],
+    customSections: [
+      {
+        id: "sec-demo-pool",
+        icon: "🏊",
+        title: "Piscine & Sécurité",
+        content:
+          "Piscine privée accessible de 7h à 23h. Serviettes de plage bleues disponibles dans le placard du salon. Merci de rincer le sable avant d'entrer dans l'eau.",
       },
     ],
     extras: [
@@ -279,6 +297,9 @@ function mapDbProperty(row: Record<string, unknown>): Property {
     parkingInfo: String(row.parking_info || ""),
     houseRules: Array.isArray(row.house_rules) ? (row.house_rules as string[]) : [],
     localTips: Array.isArray(row.local_tips) ? (row.local_tips as LocalTip[]) : [],
+    customSections: Array.isArray(row.custom_sections)
+      ? (row.custom_sections as CustomSection[])
+      : [],
     extras: Array.isArray(row.extras) ? (row.extras as ExtraItem[]) : [],
     viewsCount: Number(row.views_count || 0),
     chatsCount: Number(row.chats_count || 0),
@@ -490,14 +511,26 @@ export async function createProperty(
           ? input.houseRules.filter(Boolean)
           : ["Logement non-fumeur.", "Calme souhaité après 22h00.", "Pas de fêtes."],
       local_tips: Array.isArray(input.localTips) ? input.localTips : [],
+      custom_sections: Array.isArray(input.customSections) ? input.customSections : [],
       extras: defaultExtras,
     };
 
-    const { data, error } = await admin
+    let { data, error } = await admin
       .from("izistay_properties")
       .insert(row)
       .select("*")
       .single();
+    if (error && /custom_sections/i.test(error.message)) {
+      const { custom_sections: _ignored, ...rowWithoutCustom } = row;
+      void _ignored;
+      const retry = await admin
+        .from("izistay_properties")
+        .insert(rowWithoutCustom)
+        .select("*")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
     if (error || !data) {
       throw new Error(error?.message || "Impossible de créer le logement sur Supabase.");
     }
@@ -545,6 +578,7 @@ export async function createProperty(
         ? input.houseRules.filter(Boolean)
         : ["Logement non-fumeur.", "Calme souhaité après 22h00.", "Pas de fêtes."],
     localTips: Array.isArray(input.localTips) ? input.localTips : [],
+    customSections: Array.isArray(input.customSections) ? input.customSections : [],
     extras: defaultExtras,
     viewsCount: 0,
     chatsCount: 0,
@@ -585,6 +619,7 @@ export async function updateProperty(
     if (patch.parkingInfo !== undefined) dbPatch.parking_info = patch.parkingInfo.trim();
     if (patch.houseRules !== undefined) dbPatch.house_rules = patch.houseRules;
     if (patch.localTips !== undefined) dbPatch.local_tips = patch.localTips;
+    if (patch.customSections !== undefined) dbPatch.custom_sections = patch.customSections;
     if (patch.extras !== undefined) dbPatch.extras = patch.extras;
 
     const { data, error } = await admin
@@ -594,6 +629,11 @@ export async function updateProperty(
       .eq("owner_id", ownerId)
       .select("*")
       .maybeSingle();
+    if (error && /custom_sections/i.test(error.message)) {
+      throw new Error(
+        "La colonne custom_sections n'est pas encore créée dans Supabase. Exécutez la migration 003_izistay_custom_sections.sql."
+      );
+    }
     if (error || !data) return null;
     return mapDbProperty(data as Record<string, unknown>);
   }

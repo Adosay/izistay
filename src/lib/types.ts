@@ -18,6 +18,13 @@ export interface LocalTip {
   note: string;
 }
 
+export interface CustomSection {
+  id: string;
+  icon: string;
+  title: string;
+  content: string;
+}
+
 export interface Property {
   id: string;
   slug: string;
@@ -41,6 +48,7 @@ export interface Property {
   parkingInfo: string;
   houseRules: string[];
   localTips: LocalTip[];
+  customSections: CustomSection[];
   extras: ExtraItem[];
   viewsCount: number;
   chatsCount: number;

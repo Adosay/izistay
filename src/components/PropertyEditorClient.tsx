@@ -3,8 +3,17 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, ExternalLink, Plus, QrCode, Save, Trash2 } from "lucide-react";
-import type { ExtraItem, LocalTip, Property } from "@/lib/types";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ExternalLink, Plus, QrCode, Save, Trash2 } from "lucide-react";
+import type { CustomSection, ExtraItem, LocalTip, Property } from "@/lib/types";
+
+const SECTION_PRESETS: Array<{ icon: string; title: string; placeholder: string }> = [
+  { icon: "🏊", title: "Piscine & Spa", placeholder: "Horaires d'ouverture, code portillon, serviettes…" },
+  { icon: "🗑️", title: "Poubelles & Tri sélectif", placeholder: "Emplacement du local poubelles, bacs de tri…" },
+  { icon: "🏥", title: "Urgences & Médecin", placeholder: "Numéros d'urgence, pharmacie de garde, clinique proche…" },
+  { icon: "📺", title: "TV, Netflix & Box", placeholder: "Comment allumer la TV, accès Netflix/YouTube/IPTV…" },
+  { icon: "👶", title: "Équipements Bébé", placeholder: "Lit parapluie, chaise haute, baignoire bébé…" },
+  { icon: "🚕", title: "Taxis & Chauffeurs", placeholder: "Contacts taxis fiables, tarifs moyens aéroport…" },
+];
 
 export function PropertyEditorClient({
   property,
@@ -38,9 +47,35 @@ export function PropertyEditorClient({
 
   const [extras, setExtras] = useState<ExtraItem[]>(property.extras);
   const [localTips, setLocalTips] = useState<LocalTip[]>(property.localTips);
+  const [customSections, setCustomSections] = useState<CustomSection[]>(
+    property.customSections || []
+  );
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  function addCustomSection(preset?: { icon: string; title: string; placeholder?: string }) {
+    setCustomSections((prev) => [
+      ...prev,
+      {
+        id: `sec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        icon: preset?.icon || "📌",
+        title: preset?.title || "",
+        content: "",
+      },
+    ]);
+  }
+
+  function moveCustomSection(index: number, delta: -1 | 1) {
+    setCustomSections((prev) => {
+      const target = index + delta;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
+  }
 
   function addExtra() {
     setExtras((prev) => [
@@ -104,6 +139,14 @@ export function PropertyEditorClient({
             .filter(Boolean),
           extras: extras.filter((ex) => ex.title.trim()),
           localTips: localTips.filter((t) => t.name.trim()),
+          customSections: customSections
+            .map((s) => ({
+              ...s,
+              icon: s.icon.trim() || "📌",
+              title: s.title.trim(),
+              content: s.content.trim(),
+            }))
+            .filter((s) => s.title && s.content),
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -519,6 +562,132 @@ export function PropertyEditorClient({
                 </div>
               ))}
             </div>
+          </section>
+
+          {/* 5. Rubriques personnalisées (Livret + Concierge IA) */}
+          <section className="rounded-2xl border border-emerald-400/30 bg-[#0D1A15] p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-black text-white">
+                  5. Rubriques personnalisées (Livret & Concierge IA)
+                </h2>
+                <p className="text-[11px] text-zinc-400">
+                  Ajoutez autant de rubriques que vous voulez : elles s&apos;affichent dans le livret
+                  voyageur ET votre Concierge IA les apprend immédiatement dans toutes les langues.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => addCustomSection()}
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#06130E] hover:bg-emerald-300"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Nouvelle rubrique</span>
+              </button>
+            </div>
+
+            {/* Modèles rapides 1 clic */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-zinc-400 mr-1">Ajout rapide :</span>
+              {SECTION_PRESETS.map((preset) => (
+                <button
+                  key={preset.title}
+                  type="button"
+                  onClick={() => addCustomSection(preset)}
+                  className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-emerald-400/50 hover:text-white transition"
+                >
+                  {preset.icon} + {preset.title}
+                </button>
+              ))}
+            </div>
+
+            {customSections.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-white/15 bg-[#070E0C]/60 p-4 text-xs text-zinc-400">
+                Aucune rubrique personnalisée pour le moment. Cliquez sur un bouton ci-dessus (ex:
+                Piscine, Poubelles, Urgences, TV…) ou « Nouvelle rubrique ».
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {customSections.map((sec, idx) => (
+                  <div
+                    key={sec.id}
+                    className="rounded-xl border border-white/10 bg-[#070E0C] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={sec.icon}
+                        onChange={(e) =>
+                          setCustomSections((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, icon: e.target.value.slice(0, 4) } : item
+                            )
+                          )
+                        }
+                        title="Emoji / icône"
+                        className="w-14 rounded-lg border border-white/15 bg-[#0D1714] px-2 py-1.5 text-center text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={sec.title}
+                        onChange={(e) =>
+                          setCustomSections((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, title: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Titre de la rubrique (ex: Piscine & Spa, Poubelles, Urgences…)"
+                        className="flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#0D1714] px-3 py-1.5 text-xs font-bold text-white focus:border-emerald-400 focus:outline-none"
+                      />
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveCustomSection(idx, -1)}
+                          title="Monter"
+                          className="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:text-white disabled:opacity-30"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === customSections.length - 1}
+                          onClick={() => moveCustomSection(idx, 1)}
+                          title="Descendre"
+                          className="rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:text-white disabled:opacity-30"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomSections((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          title="Supprimer cette rubrique"
+                          className="rounded-lg border border-white/10 p-1.5 text-zinc-500 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={sec.content}
+                      onChange={(e) =>
+                        setCustomSections((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, content: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="Rédigez les informations détaillées de cette rubrique (codes, horaires, consignes, numéros utiles…)"
+                      className="w-full rounded-lg border border-white/10 bg-[#0D1714] px-3 py-2 text-xs text-zinc-200 focus:border-emerald-400 focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <button

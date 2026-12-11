@@ -608,6 +608,28 @@ export function GuestConciergeClient({ property }: { property: Property }) {
           </div>
         </section>
 
+        {/* Custom Host Sections (Rubriques personnalisées du concierge) */}
+        {property.customSections && property.customSections.length > 0 && (
+          <section className="space-y-3">
+            {property.customSections
+              .filter((s) => s.title.trim() && s.content.trim())
+              .map((sec) => (
+                <div
+                  key={sec.id}
+                  className="rounded-3xl border border-emerald-400/20 bg-[#0D1814] p-5 space-y-2"
+                >
+                  <h3 className="text-sm font-black text-white flex items-center gap-2">
+                    <span>{sec.icon || "📌"}</span>
+                    <span>{sec.title}</span>
+                  </h3>
+                  <p className="whitespace-pre-line text-xs leading-relaxed text-zinc-300">
+                    {sec.content}
+                  </p>
+                </div>
+              ))}
+          </section>
+        )}
+
         {/* Local Tips */}
         {property.localTips.length > 0 && (
           <section className="rounded-3xl border border-white/10 bg-[#0D1714] p-5 space-y-3">
