@@ -78,7 +78,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>-80% de messages répétitifs · +150 €/mois d&apos;extras</span>
-          <span style={{ color: "#FFFFFF" }}>izistay.vercel.app</span>
+          <span style={{ color: "#FFFFFF" }}>www.izistay.app</span>
         </div>
       </div>
     ),

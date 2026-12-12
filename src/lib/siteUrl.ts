@@ -3,5 +3,5 @@ export function getCanonicalSiteUrl(): string {
   if (configured && !configured.includes("localhost")) {
     return configured.replace(/\/$/, "");
   }
-  return "https://izistay.vercel.app";
+  return "https://www.izistay.app";
 }

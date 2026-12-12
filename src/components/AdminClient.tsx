@@ -399,7 +399,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
 
               {(() => {
                 const origin =
-                  typeof window !== "undefined" ? window.location.origin : "https://izistay.vercel.app";
+                  typeof window !== "undefined" ? window.location.origin : "https://www.izistay.app";
                 const sampleSlug = data.properties[0]?.slug || "loft-marais-paris";
                 const demoUrl = `${origin}/stay/${sampleSlug}`;
                 const scripts = [
