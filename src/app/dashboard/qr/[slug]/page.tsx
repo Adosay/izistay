@@ -33,7 +33,7 @@ export default async function QrPosterPage({
     width: 240,
     margin: 1,
     color: {
-      dark: "#0B1512",
+      dark: "#0A1530",
       light: "#FFFFFF",
     },
   });

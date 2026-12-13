@@ -329,9 +329,9 @@ export function GuestConciergeClient({ property }: { property: Property }) {
   }
 
   return (
-    <div dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-[#070E0C] pb-16 text-zinc-100">
+    <div dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-[#060D1F] pb-16 text-zinc-100">
       {/* Top Language & Brand Bar */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070E0C]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#060D1F]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-2 px-4 py-3">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 truncate">
@@ -347,7 +347,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
                 onClick={() => setLang(l.code)}
                 className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
                   lang === l.code
-                    ? "bg-emerald-400 text-[#06130E]"
+                    ? "bg-emerald-400 text-[#061024]"
                     : "border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
                 }`}
               >
@@ -360,7 +360,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
 
       <main className="mx-auto max-w-xl space-y-5 px-4 pt-5">
         {/* Welcome Hero Card */}
-        <section className="rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-[#0F241C] via-[#0B1713] to-[#09110E] p-5 space-y-3">
+        <section className="rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-[#122854] via-[#0A1530] to-[#071024] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-bold text-emerald-300">
               <Sparkles className="h-3.5 w-3.5" />
@@ -381,7 +381,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
           <button
             type="button"
             onClick={handleCopyWifi}
-            className="rounded-2xl border border-emerald-400/35 bg-[#0D1A15] p-4 text-left space-y-1.5 hover:border-emerald-400 transition"
+            className="rounded-2xl border border-emerald-400/35 bg-[#112246] p-4 text-left space-y-1.5 hover:border-emerald-400 transition"
           >
             <div className="flex items-center justify-between">
               <Wifi className="h-5 w-5 text-emerald-400" />
@@ -404,7 +404,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
             className={`rounded-2xl border p-4 text-left space-y-1.5 transition ${
               expandedCard === "checkin"
                 ? "border-amber-400/60 bg-amber-500/10"
-                : "border-white/10 bg-[#0D1714] hover:border-white/25"
+                : "border-white/10 bg-[#0D1B38] hover:border-white/25"
             }`}
           >
             <KeyRound className="h-5 w-5 text-amber-300" />
@@ -419,7 +419,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
             className={`rounded-2xl border p-4 text-left space-y-1.5 transition ${
               expandedCard === "checkout"
                 ? "border-amber-400/60 bg-amber-500/10"
-                : "border-white/10 bg-[#0D1714] hover:border-white/25"
+                : "border-white/10 bg-[#0D1B38] hover:border-white/25"
             }`}
           >
             <Clock className="h-5 w-5 text-sky-400" />
@@ -440,7 +440,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
               <p className="text-xs font-black text-white truncate">{property.hostName}</p>
             </a>
           ) : (
-            <div className="rounded-2xl border border-white/10 bg-[#0D1714] p-4 space-y-1.5">
+            <div className="rounded-2xl border border-white/10 bg-[#0D1B38] p-4 space-y-1.5">
               <MessageCircle className="h-5 w-5 text-zinc-400" />
               <p className="text-xs font-bold text-zinc-400">{copy.hostContact}</p>
               <p className="text-xs font-black text-white truncate">{property.hostName}</p>
@@ -450,7 +450,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
 
         {/* Expanded Check-in / Check-out instructions */}
         {expandedCard && (
-          <div className="rounded-2xl border border-amber-400/40 bg-[#141C18] p-4 text-xs leading-relaxed text-zinc-200 space-y-1.5">
+          <div className="rounded-2xl border border-amber-400/40 bg-[#112246] p-4 text-xs leading-relaxed text-zinc-200 space-y-1.5">
             <div className="flex items-center justify-between">
               <p className="font-bold text-amber-300">
                 {expandedCard === "checkin" ? copy.checkIn : copy.checkOut}
@@ -472,9 +472,9 @@ export function GuestConciergeClient({ property }: { property: Property }) {
         )}
 
         {/* 24/7 AI Concierge Chat */}
-        <section className="rounded-3xl border border-emerald-400/30 bg-[#0C1613] p-4 space-y-3 shadow-xl">
+        <section className="rounded-3xl border border-emerald-400/30 bg-[#0D1B38] p-4 space-y-3 shadow-xl">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 text-[#06130E]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 text-[#061024]">
               <Bot className="h-4 w-4" />
             </div>
             <div>
@@ -489,7 +489,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
                 key={i}
                 className={`max-w-[90%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                   m.role === "user"
-                    ? "ml-auto rounded-tr-sm bg-emerald-400 text-[#06130E] font-semibold"
+                    ? "ml-auto rounded-tr-sm bg-emerald-400 text-[#061024] font-semibold"
                     : "mr-auto rounded-tl-sm border border-white/10 bg-white/[0.04] text-zinc-200"
                 }`}
               >
@@ -530,12 +530,12 @@ export function GuestConciergeClient({ property }: { property: Property }) {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={copy.aiPlaceholder}
-              className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={chatBusy || !chatInput.trim()}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400 text-[#061024] hover:bg-emerald-300 transition disabled:opacity-40"
             >
               <Send className="h-4 w-4" />
             </button>
@@ -544,7 +544,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
 
         {/* Paid Stay Extras */}
         {enabledExtras.length > 0 && (
-          <section className="rounded-3xl border border-amber-400/30 bg-[#121914] p-5 space-y-3.5">
+          <section className="rounded-3xl border border-amber-400/30 bg-[#112246] p-5 space-y-3.5">
             <div>
               <h3 className="text-sm font-black text-white">{copy.extrasTitle}</h3>
               <p className="text-xs text-zinc-400">{copy.extrasSubtitle}</p>
@@ -553,7 +553,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
               {enabledExtras.map((extra) => (
                 <div
                   key={extra.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0A110E] p-3.5"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0A1530] p-3.5"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-xs font-bold text-white">{extra.title}</p>
@@ -566,7 +566,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
                       setOrderDone(false);
                       setOrderSuccessWa(null);
                     }}
-                    className="shrink-0 rounded-xl bg-amber-400 px-3 py-2 text-xs font-black text-[#0A110E] hover:bg-amber-300 transition"
+                    className="shrink-0 rounded-xl bg-amber-400 px-3 py-2 text-xs font-black text-[#0A1530] hover:bg-amber-300 transition"
                   >
                     {formatPrice(extra.price, extra.currency)} · {copy.requestBtn}
                   </button>
@@ -577,7 +577,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
         )}
 
         {/* House Guide */}
-        <section className="rounded-3xl border border-white/10 bg-[#0D1714] p-5 space-y-4">
+        <section className="rounded-3xl border border-white/10 bg-[#0D1B38] p-5 space-y-4">
           <h3 className="text-sm font-black text-white">{copy.guideTitle}</h3>
 
           <div className="space-y-1.5">
@@ -616,7 +616,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
               .map((sec) => (
                 <div
                   key={sec.id}
-                  className="rounded-3xl border border-emerald-400/20 bg-[#0D1814] p-5 space-y-2"
+                  className="rounded-3xl border border-emerald-400/20 bg-[#0D1B38] p-5 space-y-2"
                 >
                   <h3 className="text-sm font-black text-white flex items-center gap-2">
                     <span>{sec.icon || "📌"}</span>
@@ -632,13 +632,13 @@ export function GuestConciergeClient({ property }: { property: Property }) {
 
         {/* Local Tips */}
         {property.localTips.length > 0 && (
-          <section className="rounded-3xl border border-white/10 bg-[#0D1714] p-5 space-y-3">
+          <section className="rounded-3xl border border-white/10 bg-[#0D1B38] p-5 space-y-3">
             <h3 className="text-sm font-black text-white">{copy.localTitle}</h3>
             <div className="space-y-2.5">
               {property.localTips.map((tip) => (
                 <div
                   key={tip.id}
-                  className="rounded-xl border border-white/5 bg-[#08100D] p-3 space-y-1"
+                  className="rounded-xl border border-white/5 bg-[#071024] p-3 space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-bold text-white">{tip.name}</p>
@@ -675,7 +675,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
           onClick={() => setSelectedExtra(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-amber-400/40 bg-[#0B1411] p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-amber-400/40 bg-[#0A1530] p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -706,7 +706,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
                     href={orderSuccessWa}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-xs font-black text-[#06130E]"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-xs font-black text-[#061024]"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>Confirmer aussi sur WhatsApp →</span>
@@ -721,7 +721,7 @@ export function GuestConciergeClient({ property }: { property: Property }) {
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder="Votre prénom & nom"
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                 />
                 <input
                   type="text"
@@ -729,26 +729,26 @@ export function GuestConciergeClient({ property }: { property: Property }) {
                   value={guestContact}
                   onChange={(e) => setGuestContact(e.target.value)}
                   placeholder="Votre WhatsApp ou Email"
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={preferredTime}
                   onChange={(e) => setPreferredTime(e.target.value)}
                   placeholder="Date / heure souhaitée (ex: Dimanche 13h00)"
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                 />
                 <textarea
                   rows={2}
                   value={guestNote}
                   onChange={(e) => setGuestNote(e.target.value)}
                   placeholder="Précision facultative (n° de vol, nb de personnes...)"
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={orderBusy}
-                  className="w-full rounded-xl bg-amber-400 py-3 text-xs font-black text-[#0A110E] hover:bg-amber-300 transition disabled:opacity-50"
+                  className="w-full rounded-xl bg-amber-400 py-3 text-xs font-black text-[#0A1530] hover:bg-amber-300 transition disabled:opacity-50"
                 >
                   {orderBusy ? "Envoi…" : copy.submitExtra}
                 </button>

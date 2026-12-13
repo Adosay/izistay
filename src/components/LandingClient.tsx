@@ -117,12 +117,12 @@ export function LandingClient() {
   const t = (fr: string, en: string) => (isFr ? fr : en);
 
   return (
-    <div className="min-h-screen bg-[#070E0C] text-zinc-100">
+    <div className="min-h-screen bg-[#060D1F] text-zinc-100">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070E0C]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#060D1F]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-[#05110D] font-black shadow-lg shadow-emerald-500/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-[#061024] font-black shadow-lg shadow-emerald-500/20">
               IZ
             </div>
             <div>
@@ -155,7 +155,7 @@ export function LandingClient() {
             </button>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#061024] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
             >
               <span>{t("Espace Hôte", "Host Dashboard")}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -166,7 +166,7 @@ export function LandingClient() {
 
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.16),transparent_60%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.22),transparent_60%)]" />
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
@@ -197,7 +197,7 @@ export function LandingClient() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-3.5 text-sm font-black text-[#06130E] hover:bg-emerald-300 transition shadow-xl shadow-emerald-500/20"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-3.5 text-sm font-black text-[#061024] hover:bg-emerald-300 transition shadow-xl shadow-emerald-500/20"
                 >
                   <span>{t("Créer mon concierge gratuit (60s)", "Create my free concierge (60s)")}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -235,8 +235,8 @@ export function LandingClient() {
 
             {/* Interactive Phone Mockup */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#0E1916] p-4 shadow-2xl shadow-emerald-950/60">
-                <div className="rounded-[1.5rem] border border-white/10 bg-[#08100E] p-4 space-y-3.5">
+              <div className="w-full max-w-sm rounded-[2rem] border border-white/15 bg-[#0D1B38] p-4 shadow-2xl shadow-emerald-950/60">
+                <div className="rounded-[1.5rem] border border-white/10 bg-[#071024] p-4 space-y-3.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
@@ -262,7 +262,7 @@ export function LandingClient() {
                     </div>
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-white/10 bg-[#0D1714] p-3 text-xs">
+                  <div className="space-y-2 rounded-xl border border-white/10 bg-[#0D1B38] p-3 text-xs">
                     <div className="ml-auto max-w-[85%] rounded-xl rounded-tr-sm bg-emerald-500/20 px-3 py-2 text-emerald-100">
                       Hi! How do I turn on the AC and can we check out at 1pm?
                     </div>
@@ -275,7 +275,7 @@ export function LandingClient() {
 
                   <Link
                     href="/stay/loft-marais-paris"
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-2.5 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-2.5 text-xs font-black text-[#061024] hover:bg-emerald-300 transition"
                   >
                     <span>{t("Ouvrir cette démo interactive →", "Open this live demo →")}</span>
                   </Link>
@@ -338,7 +338,7 @@ export function LandingClient() {
             ].map((item) => (
               <div
                 key={item.title}
-                className="rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-3"
+                className="rounded-2xl border border-white/10 bg-[#0D1B38] p-5 space-y-3"
               >
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
                   <item.icon className="h-5 w-5" />
@@ -352,7 +352,7 @@ export function LandingClient() {
       </section>
 
       {/* Live Demos */}
-      <section id="demos" className="border-t border-white/10 py-14 bg-[#0A1310]">
+      <section id="demos" className="border-t border-white/10 py-14 bg-[#0A1530]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1">
@@ -394,7 +394,7 @@ export function LandingClient() {
             ].map((demo) => (
               <div
                 key={demo.slug}
-                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0F1B17] p-6 space-y-4"
+                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#112246] p-6 space-y-4"
               >
                 <div className="space-y-2">
                   <span className="inline-block rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-300">
@@ -406,7 +406,7 @@ export function LandingClient() {
                 <div className="flex flex-wrap gap-2.5 pt-2">
                   <Link
                     href={`/stay/${demo.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-black text-[#061024] hover:bg-emerald-300 transition"
                   >
                     <span>{t("Ouvrir le Concierge IA →", "Open AI Concierge →")}</span>
                   </Link>
@@ -451,8 +451,8 @@ export function LandingClient() {
                 key={plan.id}
                 className={`relative flex flex-col justify-between rounded-2xl border p-6 space-y-6 ${
                   plan.highlight
-                    ? "border-emerald-400/70 bg-gradient-to-b from-emerald-950/60 to-[#0D1714] shadow-xl shadow-emerald-900/30"
-                    : "border-white/10 bg-[#0D1714]"
+                    ? "border-emerald-400/70 bg-gradient-to-b from-[#132954] to-[#0D1B38] shadow-xl shadow-blue-950/50"
+                    : "border-white/10 bg-[#0D1B38]"
                 }`}
               >
                 <div className="space-y-4">
@@ -461,7 +461,7 @@ export function LandingClient() {
                       {isFr ? plan.nameFr : plan.nameEn}
                     </h3>
                     {plan.highlight && (
-                      <span className="rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-black uppercase text-[#06130E]">
+                      <span className="rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-black uppercase text-[#061024]">
                         {isFr ? plan.badgeFr : plan.badgeEn}
                       </span>
                     )}
@@ -488,7 +488,7 @@ export function LandingClient() {
                   href="/dashboard"
                   className={`block w-full rounded-xl py-2.5 text-center text-xs font-black transition ${
                     plan.highlight
-                      ? "bg-emerald-400 text-[#06130E] hover:bg-emerald-300"
+                      ? "bg-emerald-400 text-[#061024] hover:bg-emerald-300"
                       : "border border-white/15 bg-white/5 text-white hover:border-emerald-400/50 hover:bg-white/10"
                   }`}
                 >
@@ -501,7 +501,7 @@ export function LandingClient() {
       </section>
 
       {/* FAQ SEO */}
-      <section className="border-t border-white/10 py-14 bg-[#0A1310]">
+      <section className="border-t border-white/10 py-14 bg-[#0A1530]">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 space-y-8">
           <div className="text-center space-y-2">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
@@ -560,7 +560,7 @@ export function LandingClient() {
             ].map((item) => (
               <div
                 key={item.q}
-                className="rounded-2xl border border-white/10 bg-[#0F1B17] p-5 space-y-2"
+                className="rounded-2xl border border-white/10 bg-[#112246] p-5 space-y-2"
               >
                 <h3 className="text-sm font-black text-white">{item.q}</h3>
                 <p className="text-xs leading-relaxed text-zinc-400">{item.a}</p>

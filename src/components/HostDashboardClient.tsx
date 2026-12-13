@@ -258,12 +258,12 @@ export function HostDashboardClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#070E0C] pb-16 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070E0C]/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#060D1F] pb-16 text-zinc-100">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#060D1F]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 font-black text-[#06130E] text-xs">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400 font-black text-[#061024] text-xs">
                 IZ
               </div>
               <span className="text-sm font-black text-white">IZISTAY</span>
@@ -299,7 +299,7 @@ export function HostDashboardClient({
                 setCreateError(null);
                 setShowCreate(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#061024] hover:bg-emerald-300 transition shadow-lg shadow-emerald-500/20"
             >
               <Plus className="h-4 w-4" />
               <span>Nouveau logement</span>
@@ -380,7 +380,7 @@ export function HostDashboardClient({
           ].map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-2xl border border-white/10 bg-[#0D1714] p-4 space-y-1.5"
+              className="rounded-2xl border border-white/10 bg-[#0D1B38] p-4 space-y-1.5"
             >
               <kpi.icon className="h-4 w-4 text-zinc-400" />
               <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
@@ -399,7 +399,7 @@ export function HostDashboardClient({
           </div>
 
           {properties.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-emerald-400/35 bg-[#0D1714] p-8 text-center space-y-3">
+            <div className="rounded-2xl border border-dashed border-emerald-400/35 bg-[#0D1B38] p-8 text-center space-y-3">
               <p className="text-sm font-bold text-white">Aucun logement créé pour le moment</p>
               <p className="text-xs text-zinc-400">
                 Collez une annonce Airbnb et créez votre premier Concierge IA + QR code en 60 secondes.
@@ -407,7 +407,7 @@ export function HostDashboardClient({
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-black text-[#06130E]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-black text-[#061024]"
               >
                 <Plus className="h-4 w-4" />
                 <span>Créer mon premier logement</span>
@@ -418,7 +418,7 @@ export function HostDashboardClient({
               {properties.map((prop) => (
                 <div
                   key={prop.id}
-                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4"
+                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D1B38] p-5 space-y-4"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
@@ -451,7 +451,7 @@ export function HostDashboardClient({
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
                     <Link
                       href={`/stay/${prop.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3 py-2 text-xs font-black text-[#061024] hover:bg-emerald-300 transition"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>Vue Voyageur</span>
@@ -498,7 +498,7 @@ export function HostDashboardClient({
         <section className="space-y-4">
           <h2 className="text-lg font-black text-white">Demandes d&apos;Extras reçues</h2>
           {orders.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0D1714] p-6 text-xs text-zinc-400">
+            <div className="rounded-2xl border border-white/10 bg-[#0D1B38] p-6 text-xs text-zinc-400">
               Aucune demande d&apos;extra pour le moment. Testez depuis une vue voyageur !
             </div>
           ) : (
@@ -506,7 +506,7 @@ export function HostDashboardClient({
               {orders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0D1714] p-4"
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0D1B38] p-4"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -539,7 +539,7 @@ export function HostDashboardClient({
                       <button
                         type="button"
                         onClick={() => void handleOrderStatus(ord.id, "confirmed")}
-                        className="rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition"
+                        className="rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#061024] hover:bg-emerald-300 transition"
                       >
                         Confirmer
                       </button>
@@ -566,7 +566,7 @@ export function HostDashboardClient({
           onClick={() => setShowPlans(false)}
         >
           <div
-            className="w-full max-w-3xl rounded-3xl border border-amber-400/35 bg-[#0B1411] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-3xl rounded-3xl border border-amber-400/35 bg-[#0A1530] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -593,7 +593,7 @@ export function HostDashboardClient({
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/10 bg-[#070E0C] p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-2xl border border-white/10 bg-[#060D1F] p-3.5 flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs text-zinc-300 font-semibold">
                 📱 Numéro téléphone / Mobile Money (recommandé pour Wave / Orange Money) :
               </label>
@@ -602,7 +602,7 @@ export function HostDashboardClient({
                 value={billingPhone}
                 onChange={(e) => setBillingPhone(e.target.value)}
                 placeholder="+33 6 ... ou +221 77 ..."
-                className="w-full sm:w-64 rounded-xl border border-white/15 bg-[#0D1714] px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full sm:w-64 rounded-xl border border-white/15 bg-[#0D1B38] px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
 
@@ -618,8 +618,8 @@ export function HostDashboardClient({
                     key={pid}
                     className={`rounded-2xl border p-4 space-y-3 flex flex-col justify-between ${
                       pid === "conciergerie"
-                        ? "border-emerald-400/60 bg-emerald-950/30"
-                        : "border-white/10 bg-[#0D1714]"
+                        ? "border-emerald-400/60 bg-[#12264D]/80"
+                        : "border-white/10 bg-[#0D1B38]"
                     }`}
                   >
                     <div className="space-y-2">
@@ -646,7 +646,7 @@ export function HostDashboardClient({
                           type="button"
                           disabled={billingBusy !== null}
                           onClick={() => void startCheckout(pid, "card")}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-400 py-2.5 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-50"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-400 py-2.5 text-xs font-black text-[#061024] hover:bg-emerald-300 transition disabled:opacity-50"
                         >
                           <CreditCard className="h-3.5 w-3.5" />
                           <span>
@@ -704,7 +704,7 @@ export function HostDashboardClient({
           onClick={() => setShowCreate(false)}
         >
           <div
-            className="my-auto w-full max-w-2xl rounded-3xl border border-emerald-400/35 bg-[#0B1411] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="my-auto w-full max-w-2xl rounded-3xl border border-emerald-400/35 bg-[#0A1530] p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2">
@@ -738,13 +738,13 @@ export function HostDashboardClient({
                 value={rawListingText}
                 onChange={(e) => setRawListingText(e.target.value)}
                 placeholder="Collez ici le titre et la description d'une annonce Airbnb..."
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
               />
               <button
                 type="button"
                 disabled={importing || rawListingText.trim().length < 15}
                 onClick={() => void handleAutoImport()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#061024] hover:bg-emerald-300 transition disabled:opacity-40"
               >
                 <Wand2 className="h-3.5 w-3.5" />
                 <span>{importing ? "Analyse en cours…" : "Auto-remplir avec l'IA"}</span>
@@ -759,7 +759,7 @@ export function HostDashboardClient({
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Nom du logement *"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
@@ -767,49 +767,49 @@ export function HostDashboardClient({
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
                   placeholder="Ville (ex: Paris, Lyon, Marrakech, Dakar)"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={form.hostName}
                   onChange={(e) => setForm({ ...form, hostName: e.target.value })}
                   placeholder="Nom de l'hôte / Conciergerie"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={form.hostPhone}
                   onChange={(e) => setForm({ ...form, hostPhone: e.target.value })}
                   placeholder="WhatsApp Hôte (ex: +33612345678)"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={form.wifiName}
                   onChange={(e) => setForm({ ...form, wifiName: e.target.value })}
                   placeholder="Nom réseau Wi-Fi"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={form.wifiPassword}
                   onChange={(e) => setForm({ ...form, wifiPassword: e.target.value })}
                   placeholder="Mot de passe Wi-Fi"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={form.checkInTime}
                   onChange={(e) => setForm({ ...form, checkInTime: e.target.value })}
                   placeholder="Heure d'arrivée (ex: 15h00)"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={form.checkOutTime}
                   onChange={(e) => setForm({ ...form, checkOutTime: e.target.value })}
                   placeholder="Heure de départ (ex: 11h00)"
-                  className="rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
 
@@ -818,20 +818,20 @@ export function HostDashboardClient({
                 value={form.accessInstructions}
                 onChange={(e) => setForm({ ...form, accessInstructions: e.target.value })}
                 placeholder="Instructions d'accès / boîte à clés / digicode"
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
               <textarea
                 rows={3}
                 value={form.appliancesGuide}
                 onChange={(e) => setForm({ ...form, appliancesGuide: e.target.value })}
                 placeholder="Mode d'emploi équipements (clim, chauffage, TV, machine à café...)"
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
 
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full rounded-xl bg-emerald-400 py-3 text-sm font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-50"
+                className="w-full rounded-xl bg-emerald-400 py-3 text-sm font-black text-[#061024] hover:bg-emerald-300 transition disabled:opacity-50"
               >
                 {saving ? "Création…" : "Créer le Concierge IA & le QR Code →"}
               </button>

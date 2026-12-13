@@ -164,8 +164,8 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#070E0C] pb-16 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070E0C]/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#060D1F] pb-16 text-zinc-100">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#060D1F]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
@@ -249,7 +249,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
               ].map((kpi) => (
                 <div
                   key={kpi.label}
-                  className="rounded-2xl border border-white/10 bg-[#0D1714] p-4 space-y-1"
+                  className="rounded-2xl border border-white/10 bg-[#0D1B38] p-4 space-y-1"
                 >
                   <kpi.icon className="h-4 w-4 text-zinc-400" />
                   <p className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</p>
@@ -260,7 +260,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
             </section>
 
             {/* Gestion des Hôtes & Plans */}
-            <section className="rounded-3xl border border-white/10 bg-[#0D1714] p-5 space-y-4">
+            <section className="rounded-3xl border border-white/10 bg-[#0D1B38] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-black text-white">
@@ -279,7 +279,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Rechercher nom, société, email…"
-                      className="rounded-xl border border-white/15 bg-[#070E0C] pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none w-60"
+                      className="rounded-xl border border-white/15 bg-[#060D1F] pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none w-60"
                     />
                   </div>
                   <div className="flex items-center gap-1">
@@ -290,7 +290,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                         onClick={() => setPlanFilter(pf)}
                         className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
                           planFilter === pf
-                            ? "bg-emerald-400 text-[#06130E]"
+                            ? "bg-emerald-400 text-[#061024]"
                             : "border border-white/10 bg-white/5 text-zinc-400 hover:text-white"
                         }`}
                       >
@@ -307,7 +307,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                   return (
                     <div
                       key={h.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#08100D] p-4 lg:flex-row lg:items-center lg:justify-between"
+                      className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#071024] p-4 lg:flex-row lg:items-center lg:justify-between"
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -364,7 +364,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void changeHostPlan(h, "conciergerie", 30)}
-                          className="rounded-lg bg-emerald-400 px-2.5 py-1.5 text-[11px] font-black text-[#06130E] hover:bg-emerald-300 disabled:opacity-40"
+                          className="rounded-lg bg-emerald-400 px-2.5 py-1.5 text-[11px] font-black text-[#061024] hover:bg-emerald-300 disabled:opacity-40"
                         >
                           Conciergerie 30j
                         </button>
@@ -384,7 +384,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
             </section>
 
             {/* Kit Prospection 0€ pub — Vendre aujourd'hui */}
-            <section className="rounded-3xl border border-amber-400/30 bg-[#121914] p-5 space-y-4">
+            <section className="rounded-3xl border border-amber-400/30 bg-[#112246] p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Megaphone className="h-4 w-4 text-amber-300" />
                 <div>
@@ -424,7 +424,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                     {scripts.map((s) => (
                       <div
                         key={s.id}
-                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#08100D] p-4 space-y-3"
+                        className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#071024] p-4 space-y-3"
                       >
                         <div className="space-y-2">
                           <p className="text-xs font-black text-amber-300">{s.title}</p>
@@ -435,7 +435,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                         <button
                           type="button"
                           onClick={() => void copyScript(s.id, s.body)}
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 py-2 text-xs font-black text-[#0A110E] hover:bg-amber-300 transition"
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 py-2 text-xs font-black text-[#0A1530] hover:bg-amber-300 transition"
                         >
                           {copiedScript === s.id ? (
                             <>
@@ -457,7 +457,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
             </section>
 
             {/* Tous les logements de la plateforme */}
-            <section className="rounded-3xl border border-white/10 bg-[#0D1714] p-5 space-y-4">
+            <section className="rounded-3xl border border-white/10 bg-[#0D1B38] p-5 space-y-4">
               <h2 className="text-base font-black text-white">
                 Tous les logements IZISTAY ({data.properties.length})
               </h2>
@@ -468,7 +468,7 @@ export function AdminClient({ adminEmail }: { adminEmail: string }) {
                   {data.properties.map((p) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#08100D] p-3.5"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#071024] p-3.5"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <p className="text-xs font-black text-white truncate">{p.name}</p>

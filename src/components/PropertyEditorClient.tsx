@@ -164,8 +164,8 @@ export function PropertyEditorClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#070E0C] pb-16 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#070E0C]/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#060D1F] pb-16 text-zinc-100">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#060D1F]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
@@ -213,7 +213,7 @@ export function PropertyEditorClient({
           )}
 
           {/* 1. Identité & Hôte */}
-          <section className="rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4">
+          <section className="rounded-2xl border border-white/10 bg-[#0D1B38] p-5 space-y-4">
             <h2 className="text-sm font-black text-white">1. Identité & Marque</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -223,7 +223,7 @@ export function PropertyEditorClient({
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -233,7 +233,7 @@ export function PropertyEditorClient({
                   value={form.brandName}
                   onChange={(e) => setForm({ ...form, brandName: e.target.value })}
                   placeholder="Ex: Atelier Marais Conciergerie"
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -243,7 +243,7 @@ export function PropertyEditorClient({
                   required
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -252,7 +252,7 @@ export function PropertyEditorClient({
                   type="text"
                   value={form.country}
                   onChange={(e) => setForm({ ...form, country: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -261,7 +261,7 @@ export function PropertyEditorClient({
                   type="text"
                   value={form.hostName}
                   onChange={(e) => setForm({ ...form, hostName: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -271,7 +271,7 @@ export function PropertyEditorClient({
                   value={form.hostPhone}
                   onChange={(e) => setForm({ ...form, hostPhone: e.target.value })}
                   placeholder="+33612345678"
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -282,7 +282,7 @@ export function PropertyEditorClient({
                 rows={2}
                 value={form.welcomeMessage}
                 onChange={(e) => setForm({ ...form, welcomeMessage: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
 
@@ -301,7 +301,7 @@ export function PropertyEditorClient({
           </section>
 
           {/* 2. Wi-Fi & Accès */}
-          <section className="rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4">
+          <section className="rounded-2xl border border-white/10 bg-[#0D1B38] p-5 space-y-4">
             <h2 className="text-sm font-black text-white">2. Wi-Fi, Arrivée & Départ</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -310,7 +310,7 @@ export function PropertyEditorClient({
                   type="text"
                   value={form.wifiName}
                   onChange={(e) => setForm({ ...form, wifiName: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -319,7 +319,7 @@ export function PropertyEditorClient({
                   type="text"
                   value={form.wifiPassword}
                   onChange={(e) => setForm({ ...form, wifiPassword: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -328,7 +328,7 @@ export function PropertyEditorClient({
                   type="text"
                   value={form.checkInTime}
                   onChange={(e) => setForm({ ...form, checkInTime: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -337,7 +337,7 @@ export function PropertyEditorClient({
                   type="text"
                   value={form.checkOutTime}
                   onChange={(e) => setForm({ ...form, checkOutTime: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -347,7 +347,7 @@ export function PropertyEditorClient({
                 rows={3}
                 value={form.accessInstructions}
                 onChange={(e) => setForm({ ...form, accessInstructions: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
             <div>
@@ -356,7 +356,7 @@ export function PropertyEditorClient({
                 rows={2}
                 value={form.checkOutInstructions}
                 onChange={(e) => setForm({ ...form, checkOutInstructions: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
             <div>
@@ -365,7 +365,7 @@ export function PropertyEditorClient({
                 rows={4}
                 value={form.appliancesGuide}
                 onChange={(e) => setForm({ ...form, appliancesGuide: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
             <div>
@@ -374,7 +374,7 @@ export function PropertyEditorClient({
                 rows={2}
                 value={form.parkingInfo}
                 onChange={(e) => setForm({ ...form, parkingInfo: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
             <div>
@@ -383,13 +383,13 @@ export function PropertyEditorClient({
                 rows={3}
                 value={form.houseRulesText}
                 onChange={(e) => setForm({ ...form, houseRulesText: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
           </section>
 
           {/* 3. Boutique d'Extras payants */}
-          <section className="rounded-2xl border border-amber-400/30 bg-[#121914] p-5 space-y-4">
+          <section className="rounded-2xl border border-amber-400/30 bg-[#112246] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-black text-white">3. Boutique d&apos;Extras payants (Upsell)</h2>
@@ -400,7 +400,7 @@ export function PropertyEditorClient({
               <button
                 type="button"
                 onClick={addExtra}
-                className="inline-flex items-center gap-1 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-[#0A110E] hover:bg-amber-300"
+                className="inline-flex items-center gap-1 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-[#0A1530] hover:bg-amber-300"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Ajouter un Extra</span>
@@ -411,7 +411,7 @@ export function PropertyEditorClient({
               {extras.map((ex, idx) => (
                 <div
                   key={ex.id}
-                  className="rounded-xl border border-white/10 bg-[#0A110E] p-3.5 space-y-2.5"
+                  className="rounded-xl border border-white/10 bg-[#0A1530] p-3.5 space-y-2.5"
                 >
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
                     <input
@@ -423,7 +423,7 @@ export function PropertyEditorClient({
                         )
                       }
                       placeholder="Titre de l'extra"
-                      className="sm:col-span-6 rounded-lg border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white"
+                      className="sm:col-span-6 rounded-lg border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white"
                     />
                     <input
                       type="number"
@@ -436,7 +436,7 @@ export function PropertyEditorClient({
                           )
                         )
                       }
-                      className="sm:col-span-2 rounded-lg border border-white/15 bg-[#070E0C] px-3 py-2 text-xs text-white"
+                      className="sm:col-span-2 rounded-lg border border-white/15 bg-[#060D1F] px-3 py-2 text-xs text-white"
                     />
                     <select
                       value={ex.currency}
@@ -449,7 +449,7 @@ export function PropertyEditorClient({
                           )
                         )
                       }
-                      className="sm:col-span-2 rounded-lg border border-white/15 bg-[#070E0C] px-2 py-2 text-xs text-white"
+                      className="sm:col-span-2 rounded-lg border border-white/15 bg-[#060D1F] px-2 py-2 text-xs text-white"
                     >
                       <option value="EUR">EUR (€)</option>
                       <option value="USD">USD ($)</option>
@@ -491,7 +491,7 @@ export function PropertyEditorClient({
                       )
                     }
                     placeholder="Courte description"
-                    className="w-full rounded-lg border border-white/10 bg-[#070E0C] px-3 py-1.5 text-xs text-zinc-300"
+                    className="w-full rounded-lg border border-white/10 bg-[#060D1F] px-3 py-1.5 text-xs text-zinc-300"
                   />
                 </div>
               ))}
@@ -499,7 +499,7 @@ export function PropertyEditorClient({
           </section>
 
           {/* 4. Bonnes adresses */}
-          <section className="rounded-2xl border border-white/10 bg-[#0D1714] p-5 space-y-4">
+          <section className="rounded-2xl border border-white/10 bg-[#0D1B38] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-white">4. Bonnes adresses autour</h2>
               <button
@@ -515,7 +515,7 @@ export function PropertyEditorClient({
               {localTips.map((tip, idx) => (
                 <div
                   key={tip.id}
-                  className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-[#070E0C] p-3 sm:grid-cols-12"
+                  className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-[#060D1F] p-3 sm:grid-cols-12"
                 >
                   <input
                     type="text"
@@ -526,7 +526,7 @@ export function PropertyEditorClient({
                       )
                     }
                     placeholder="Nom (ex: Boulangerie Paul)"
-                    className="sm:col-span-4 rounded-lg border border-white/15 bg-[#0D1714] px-2.5 py-1.5 text-xs text-white"
+                    className="sm:col-span-4 rounded-lg border border-white/15 bg-[#0D1B38] px-2.5 py-1.5 text-xs text-white"
                   />
                   <input
                     type="text"
@@ -539,7 +539,7 @@ export function PropertyEditorClient({
                       )
                     }
                     placeholder="Distance (3 min à pied)"
-                    className="sm:col-span-3 rounded-lg border border-white/15 bg-[#0D1714] px-2.5 py-1.5 text-xs text-white"
+                    className="sm:col-span-3 rounded-lg border border-white/15 bg-[#0D1B38] px-2.5 py-1.5 text-xs text-white"
                   />
                   <input
                     type="text"
@@ -550,7 +550,7 @@ export function PropertyEditorClient({
                       )
                     }
                     placeholder="Conseil court"
-                    className="sm:col-span-4 rounded-lg border border-white/15 bg-[#0D1714] px-2.5 py-1.5 text-xs text-white"
+                    className="sm:col-span-4 rounded-lg border border-white/15 bg-[#0D1B38] px-2.5 py-1.5 text-xs text-white"
                   />
                   <button
                     type="button"
@@ -565,7 +565,7 @@ export function PropertyEditorClient({
           </section>
 
           {/* 5. Rubriques personnalisées (Livret + Concierge IA) */}
-          <section className="rounded-2xl border border-emerald-400/30 bg-[#0D1A15] p-5 space-y-4">
+          <section className="rounded-2xl border border-emerald-400/30 bg-[#112246] p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-black text-white">
@@ -579,7 +579,7 @@ export function PropertyEditorClient({
               <button
                 type="button"
                 onClick={() => addCustomSection()}
-                className="inline-flex items-center gap-1 rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#06130E] hover:bg-emerald-300"
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-black text-[#061024] hover:bg-emerald-300"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Nouvelle rubrique</span>
@@ -602,7 +602,7 @@ export function PropertyEditorClient({
             </div>
 
             {customSections.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-white/15 bg-[#070E0C]/60 p-4 text-xs text-zinc-400">
+              <p className="rounded-xl border border-dashed border-white/15 bg-[#060D1F]/60 p-4 text-xs text-zinc-400">
                 Aucune rubrique personnalisée pour le moment. Cliquez sur un bouton ci-dessus (ex:
                 Piscine, Poubelles, Urgences, TV…) ou « Nouvelle rubrique ».
               </p>
@@ -611,7 +611,7 @@ export function PropertyEditorClient({
                 {customSections.map((sec, idx) => (
                   <div
                     key={sec.id}
-                    className="rounded-xl border border-white/10 bg-[#070E0C] p-3.5 space-y-2.5"
+                    className="rounded-xl border border-white/10 bg-[#060D1F] p-3.5 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <input
@@ -625,7 +625,7 @@ export function PropertyEditorClient({
                           )
                         }
                         title="Emoji / icône"
-                        className="w-14 rounded-lg border border-white/15 bg-[#0D1714] px-2 py-1.5 text-center text-sm"
+                        className="w-14 rounded-lg border border-white/15 bg-[#0D1B38] px-2 py-1.5 text-center text-sm"
                       />
                       <input
                         type="text"
@@ -638,7 +638,7 @@ export function PropertyEditorClient({
                           )
                         }
                         placeholder="Titre de la rubrique (ex: Piscine & Spa, Poubelles, Urgences…)"
-                        className="flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#0D1714] px-3 py-1.5 text-xs font-bold text-white focus:border-emerald-400 focus:outline-none"
+                        className="flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#0D1B38] px-3 py-1.5 text-xs font-bold text-white focus:border-emerald-400 focus:outline-none"
                       />
                       <div className="flex items-center gap-1">
                         <button
@@ -682,7 +682,7 @@ export function PropertyEditorClient({
                         )
                       }
                       placeholder="Rédigez les informations détaillées de cette rubrique (codes, horaires, consignes, numéros utiles…)"
-                      className="w-full rounded-lg border border-white/10 bg-[#0D1714] px-3 py-2 text-xs text-zinc-200 focus:border-emerald-400 focus:outline-none"
+                      className="w-full rounded-lg border border-white/10 bg-[#0D1B38] px-3 py-2 text-xs text-zinc-200 focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
                 ))}
@@ -693,7 +693,7 @@ export function PropertyEditorClient({
           <button
             type="submit"
             disabled={saving}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-3.5 text-sm font-black text-[#06130E] hover:bg-emerald-300 transition shadow-xl shadow-emerald-500/20 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-3.5 text-sm font-black text-[#061024] hover:bg-emerald-300 transition shadow-xl shadow-emerald-500/20 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             <span>{saving ? "Enregistrement…" : "Enregistrer toutes les modifications"}</span>

@@ -76,11 +76,11 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
   }
 
   return (
-    <div className="min-h-screen bg-[#070E0C] flex flex-col items-center justify-center p-4 text-zinc-100">
+    <div className="min-h-screen bg-[#060D1F] flex flex-col items-center justify-center p-4 text-zinc-100">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 font-black text-[#06130E]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 font-black text-[#061024]">
               IZ
             </div>
             <span className="text-lg font-black text-white">IZISTAY</span>
@@ -102,15 +102,15 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
             </p>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#06130E]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-black text-[#061024]"
             >
               <span>Ouvrir le Dashboard Démo →</span>
             </Link>
           </div>
         )}
 
-        <div className="rounded-3xl border border-white/10 bg-[#0D1714] p-6 space-y-5 shadow-2xl">
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#070E0C] p-1">
+        <div className="rounded-3xl border border-white/10 bg-[#0D1B38] p-6 space-y-5 shadow-2xl">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#060D1F] p-1">
             <button
               type="button"
               onClick={() => {
@@ -119,7 +119,7 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
               }}
               className={`rounded-lg py-2 text-xs font-bold transition ${
                 mode === "register"
-                  ? "bg-emerald-400 text-[#06130E]"
+                  ? "bg-emerald-400 text-[#061024]"
                   : "text-zinc-400 hover:text-white"
               }`}
             >
@@ -133,7 +133,7 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
               }}
               className={`rounded-lg py-2 text-xs font-bold transition ${
                 mode === "login"
-                  ? "bg-emerald-400 text-[#06130E]"
+                  ? "bg-emerald-400 text-[#061024]"
                   : "text-zinc-400 hover:text-white"
               }`}
             >
@@ -163,7 +163,7 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Votre prénom & nom"
-                    className="w-full rounded-xl border border-white/15 bg-[#070E0C] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-[#060D1F] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
                 <div className="relative">
@@ -173,7 +173,7 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="Nom de votre conciergerie (facultatif)"
-                    className="w-full rounded-xl border border-white/15 bg-[#070E0C] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-[#060D1F] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
               </>
@@ -187,7 +187,7 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="votre@email.com"
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
 
@@ -200,14 +200,14 @@ export function AuthClient({ supabaseConfigured }: { supabaseConfigured: boolean
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mot de passe (6 caractères min.)"
-                className="w-full rounded-xl border border-white/15 bg-[#070E0C] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-[#060D1F] pl-10 pr-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3 text-xs font-black text-[#06130E] hover:bg-emerald-300 transition disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3 text-xs font-black text-[#061024] hover:bg-emerald-300 transition disabled:opacity-50"
             >
               <span>
                 {busy
