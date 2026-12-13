@@ -152,6 +152,67 @@ export async function discoverIziStayChariowProducts(forceRefresh = false): Prom
   return { map: discovered, totalProducts };
 }
 
+const COUNTRY_PHONE_META: Record<string, { iso: string; dial: string; prefix: string }> = {
+  SN: { iso: "SN", dial: "+221", prefix: "221" },
+  CI: { iso: "CI", dial: "+225", prefix: "225" },
+  MA: { iso: "MA", dial: "+212", prefix: "212" },
+  FR: { iso: "FR", dial: "+33", prefix: "33" },
+  BE: { iso: "BE", dial: "+32", prefix: "32" },
+  CH: { iso: "CH", dial: "+41", prefix: "41" },
+  HT: { iso: "HT", dial: "+509", prefix: "509" },
+  BJ: { iso: "BJ", dial: "+229", prefix: "229" },
+  TG: { iso: "TG", dial: "+228", prefix: "228" },
+  CM: { iso: "CM", dial: "+237", prefix: "237" },
+  ML: { iso: "ML", dial: "+223", prefix: "223" },
+  BF: { iso: "BF", dial: "+226", prefix: "226" },
+  NE: { iso: "NE", dial: "+227", prefix: "227" },
+  US: { iso: "US", dial: "+1", prefix: "1" },
+  CA: { iso: "CA", dial: "+1", prefix: "1" },
+};
+
+function resolveChariowPhone(
+  rawPhone?: string | null,
+  countryCode?: string | null,
+  method: "card" | "mobile_money" = "card"
+): { number: string; iso: string; dial: string } {
+  const digits = (rawPhone || "").replace(/\D/g, "").replace(/^00/, "");
+  if (digits.length < 7) {
+    throw new Error(
+      "Entre un numéro de téléphone valide (au moins 7 chiffres) pour recevoir la validation Chariow."
+    );
+  }
+
+  // Détection par indicatif international explicite (ordre des plus longs d'abord)
+  const prefixes = Object.values(COUNTRY_PHONE_META).sort(
+    (a, b) => b.prefix.length - a.prefix.length
+  );
+  for (const meta of prefixes) {
+    if (digits.startsWith(meta.prefix) && digits.length >= meta.prefix.length + 7) {
+      return {
+        number: digits.slice(meta.prefix.length).replace(/^0+/, "") || digits.slice(meta.prefix.length),
+        iso: meta.iso,
+        dial: meta.dial,
+      };
+    }
+  }
+
+  // Sinon utiliser le pays sélectionné ou détecté par IP Vercel
+  const cc = (countryCode || "").trim().toUpperCase();
+  const fallbackMeta =
+    COUNTRY_PHONE_META[cc] ||
+    (method === "mobile_money" ? COUNTRY_PHONE_META.SN : COUNTRY_PHONE_META.FR);
+  const localNum =
+    fallbackMeta.iso === "FR" || fallbackMeta.iso === "MA" || fallbackMeta.iso === "BE"
+      ? digits.replace(/^0/, "")
+      : digits;
+
+  return {
+    number: localNum,
+    iso: fallbackMeta.iso,
+    dial: fallbackMeta.dial,
+  };
+}
+
 export async function createIziStayChariowCheckout(params: {
   userId: string;
   userEmail: string;
@@ -159,6 +220,7 @@ export async function createIziStayChariowCheckout(params: {
   plan: PaidHostPlan;
   method: "card" | "mobile_money";
   customerPhone?: string | null;
+  customerCountry?: string | null;
   customerIp?: string | null;
   redirectUrl: string;
 }): Promise<{ saleId: string; checkoutUrl: string; productId: string }> {
@@ -179,32 +241,28 @@ export async function createIziStayChariowCheckout(params: {
   const firstName = (nameParts[0] || "Client").slice(0, 40);
   const lastName = (nameParts.slice(1).join(" ") || "IZISTAY").slice(0, 60);
 
-  const phoneDigits = (params.customerPhone || "").replace(/\D/g, "").replace(/^00/, "");
-  const phonePayload =
-    phoneDigits.length >= 8
-      ? phoneDigits.startsWith("33")
-        ? { number: phoneDigits.slice(2), country_code: "FR" }
-        : phoneDigits.startsWith("221")
-        ? { number: phoneDigits.slice(3), country_code: "SN" }
-        : phoneDigits.startsWith("225")
-        ? { number: phoneDigits.slice(3), country_code: "CI" }
-        : phoneDigits.startsWith("212")
-        ? { number: phoneDigits.slice(3), country_code: "MA" }
-        : { number: phoneDigits, country_code: params.method === "mobile_money" ? "SN" : "FR" }
-      : { number: params.method === "mobile_money" ? "770000000" : "600000000", country_code: params.method === "mobile_money" ? "SN" : "FR" };
+  const phoneInfo = resolveChariowPhone(
+    params.customerPhone,
+    params.customerCountry,
+    params.method
+  );
 
   const basePayload: Record<string, unknown> = {
     product_id: productId,
     email: params.userEmail,
     first_name: firstName,
     last_name: lastName,
-    phone: phonePayload,
+    phone: {
+      number: phoneInfo.number,
+      country_code: phoneInfo.iso,
+    },
     redirect_url: params.redirectUrl,
     custom_metadata: {
       app: "izistay",
       user_id: params.userId,
       plan: params.plan,
       method: params.method,
+      country: phoneInfo.iso,
     },
   };
 
@@ -229,13 +287,35 @@ export async function createIziStayChariowCheckout(params: {
     signal: AbortSignal.timeout(20000),
   });
 
+  // Filet de sécurité 1 (identique à IZIFOOT) : si Chariow refuse customer_ip ou l'ISO country_code, retenter avec indicatif (+221) sans customer_ip
   if (!res.ok && (res.status === 400 || res.status === 422)) {
-    const fallback = { ...basePayload };
-    delete fallback.customer_ip;
+    const retryPayload: Record<string, unknown> = {
+      ...basePayload,
+      phone: { number: phoneInfo.number, country_code: phoneInfo.dial },
+    };
+    delete retryPayload.customer_ip;
     res = await fetch(`${cfg.apiUrl}/checkout`, {
       method: "POST",
       headers,
-      body: JSON.stringify(fallback),
+      body: JSON.stringify(retryPayload),
+      signal: AbortSignal.timeout(20000),
+    });
+  }
+
+  // Filet de sécurité 2 : payload minimal garanti (sans redirect_url/payment_currency/customer_ip)
+  if (!res.ok && (res.status === 400 || res.status === 422)) {
+    const minimalPayload: Record<string, unknown> = {
+      product_id: productId,
+      email: params.userEmail,
+      first_name: firstName,
+      last_name: lastName,
+      phone: { number: phoneInfo.number, country_code: phoneInfo.iso },
+      custom_metadata: basePayload.custom_metadata,
+    };
+    res = await fetch(`${cfg.apiUrl}/checkout`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(minimalPayload),
       signal: AbortSignal.timeout(20000),
     });
   }

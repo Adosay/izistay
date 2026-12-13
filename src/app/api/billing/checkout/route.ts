@@ -20,6 +20,7 @@ export async function POST(req: Request) {
     plan?: PaidHostPlan;
     method?: "card" | "mobile_money";
     customerPhone?: string;
+    customerCountry?: string;
   };
 
   const plan: PaidHostPlan =
@@ -30,6 +31,20 @@ export async function POST(req: Request) {
       : "conciergerie";
   const method: "card" | "mobile_money" =
     body.method === "mobile_money" ? "mobile_money" : "card";
+
+  const phoneDigits = (body.customerPhone || "").replace(/\D/g, "");
+  if (phoneDigits.length < 7) {
+    return NextResponse.json(
+      {
+        error:
+          "Merci d'indiquer ton vrai numéro de téléphone (au moins 7 chiffres) avant de lancer le paiement sécurisé.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const vercelCountry = (req.headers.get("x-vercel-ip-country") || "").trim().toUpperCase();
+  const customerCountry = (body.customerCountry || vercelCountry || "").trim().toUpperCase() || null;
 
   // 1. Si Chariow API configurée → Checkout dynamique avec webhook auto 30 jours
   const chariow = getChariowConfig();
@@ -50,6 +65,7 @@ export async function POST(req: Request) {
         plan,
         method,
         customerPhone: body.customerPhone,
+        customerCountry,
         customerIp,
         redirectUrl,
       });

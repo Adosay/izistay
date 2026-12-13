@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentHost } from "@/lib/auth";
 import { getCheckoutUrlForPlan } from "@/lib/plans";
@@ -13,6 +14,9 @@ export default async function DashboardPage() {
     redirect("/auth");
   }
 
+  const hdrs = await headers();
+  const initialCountry = (hdrs.get("x-vercel-ip-country") || "").trim().toUpperCase() || null;
+
   const [properties, orders] = await Promise.all([
     listProperties(host.id),
     listOrders(host.id),
@@ -24,6 +28,7 @@ export default async function DashboardPage() {
         host={host}
         initialProperties={properties}
         initialOrders={orders}
+        initialCountry={initialCountry}
         checkoutUrls={{
           host: getCheckoutUrlForPlan("host"),
           conciergerie: getCheckoutUrlForPlan("conciergerie"),

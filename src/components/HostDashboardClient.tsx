@@ -32,15 +32,28 @@ const WHATSAPP_CLOSING_NUMBER = (
   process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT_NUMBER || "221778771818"
 ).replace(/\D/g, "");
 
+const BILLING_COUNTRIES = [
+  { code: "SN", flag: "🇸🇳", label: "Sénégal", dial: "+221", placeholder: "77 123 45 67" },
+  { code: "CI", flag: "🇨🇮", label: "Côte d'Ivoire", dial: "+225", placeholder: "07 12 34 56 78" },
+  { code: "MA", flag: "🇲🇦", label: "Maroc", dial: "+212", placeholder: "6 12 34 56 78" },
+  { code: "FR", flag: "🇫🇷", label: "France", dial: "+33", placeholder: "6 12 34 56 78" },
+  { code: "HT", flag: "🇭🇹", label: "Haïti", dial: "+509", placeholder: "40 25 98 41" },
+  { code: "BJ", flag: "🇧🇯", label: "Bénin", dial: "+229", placeholder: "01 97 12 34 56" },
+  { code: "CM", flag: "🇨🇲", label: "Cameroun", dial: "+237", placeholder: "6 70 12 34 56" },
+  { code: "OTHER", flag: "🌍", label: "Autre", dial: "+", placeholder: "+32 470 12 34 56" },
+] as const;
+
 export function HostDashboardClient({
   host,
   initialProperties,
   initialOrders,
+  initialCountry,
   checkoutUrls,
 }: {
   host: CurrentHost;
   initialProperties: Property[];
   initialOrders: ExtraOrder[];
+  initialCountry?: string | null;
   checkoutUrls: {
     host: string | null;
     conciergerie: string | null;
@@ -57,10 +70,25 @@ export function HostDashboardClient({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [billingBusy, setBillingBusy] = useState<string | null>(null);
   const [billingError, setBillingError] = useState<string | null>(null);
-  const [billingPhone, setBillingPhone] = useState("");
+  const [billingCountry, setBillingCountry] = useState<string>(() => {
+    const known = new Set<string>(BILLING_COUNTRIES.map((c) => c.code));
+    const init = (initialCountry || "").toUpperCase();
+    return known.has(init) ? init : "SN";
+  });
+  const [billingPhone, setBillingPhone] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return window.localStorage.getItem("izistay_billing_phone") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [phoneMissingPulse, setPhoneMissingPulse] = useState(false);
   const [paymentBanner, setPaymentBanner] = useState<string | null>(null);
 
   const planDef = HOST_PLANS[host.plan];
+  const activeCountryMeta =
+    BILLING_COUNTRIES.find((c) => c.code === billingCountry) || BILLING_COUNTRIES[0];
 
   useEffect(() => {
     const paymentState = searchParams.get("payment");
@@ -92,6 +120,21 @@ export function HostDashboardClient({
     plan: "host" | "conciergerie" | "agence",
     method: "card" | "mobile_money"
   ) {
+    const digits = billingPhone.replace(/\D/g, "");
+    if (digits.length < 7) {
+      setPhoneMissingPulse(true);
+      setBillingError(
+        `Indique ton vrai numéro de téléphone (${activeCountryMeta.dial} ${activeCountryMeta.placeholder}) ci-dessous avant de lancer le paiement sécurisé.`
+      );
+      return;
+    }
+    setPhoneMissingPulse(false);
+    try {
+      window.localStorage.setItem("izistay_billing_phone", billingPhone.trim());
+    } catch {
+      // ignore storage errors
+    }
+
     setBillingBusy(`${plan}:${method}`);
     setBillingError(null);
     try {
@@ -101,7 +144,8 @@ export function HostDashboardClient({
         body: JSON.stringify({
           plan,
           method,
-          customerPhone: billingPhone.trim() || undefined,
+          customerPhone: billingPhone.trim(),
+          customerCountry: billingCountry === "OTHER" ? undefined : billingCountry,
         }),
       });
       const data = (await res.json()) as { checkoutUrl?: string; error?: string };
@@ -593,17 +637,58 @@ export function HostDashboardClient({
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/10 bg-[#060D1F] p-3.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs text-zinc-300 font-semibold">
-                📱 Numéro téléphone / Mobile Money (recommandé pour Wave / Orange Money) :
-              </label>
-              <input
-                type="tel"
-                value={billingPhone}
-                onChange={(e) => setBillingPhone(e.target.value)}
-                placeholder="+33 6 ... ou +221 77 ..."
-                className="w-full sm:w-64 rounded-xl border border-white/15 bg-[#0D1B38] px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
-              />
+            <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.06] px-3.5 py-2 text-[11px] text-zinc-300">
+              🔒 Paiement 100 % automatique via notre partenaire sécurisé <strong>Chariow (boutique Adosay)</strong> — activation instantanée 24h/24 (Carte bancaire, Wave, Orange Money, MTN).
+            </div>
+
+            <div
+              className={`rounded-2xl border bg-[#060D1F] p-3.5 space-y-3 transition ${
+                phoneMissingPulse ? "border-amber-400/80 ring-1 ring-amber-400/40" : "border-white/10"
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-zinc-300 mr-1">
+                  1. Pays :
+                </span>
+                {BILLING_COUNTRIES.map((c) => {
+                  const active = billingCountry === c.code;
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => setBillingCountry(c.code)}
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
+                          : "border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:text-white"
+                      }`}
+                    >
+                      {c.flag} {c.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs text-zinc-200 font-semibold">
+                  2. Votre numéro de téléphone / Mobile Money <span className="text-amber-300">*</span> :
+                </label>
+                <div className="flex items-center gap-1.5 w-full sm:w-72">
+                  <span className="rounded-xl border border-white/15 bg-[#0D1B38] px-2.5 py-1.5 text-xs font-bold text-emerald-300">
+                    {activeCountryMeta.dial}
+                  </span>
+                  <input
+                    type="tel"
+                    value={billingPhone}
+                    onChange={(e) => {
+                      setBillingPhone(e.target.value);
+                      if (phoneMissingPulse) setPhoneMissingPulse(false);
+                    }}
+                    placeholder={activeCountryMeta.placeholder}
+                    className="flex-1 rounded-xl border border-white/15 bg-[#0D1B38] px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -611,7 +696,7 @@ export function HostDashboardClient({
                 const p = HOST_PLANS[pid];
                 const staticUrl = checkoutUrls[pid];
                 const isCurrent = host.plan === pid;
-                const waText = `Bonjour IZISTAY ! Je souhaite activer le plan ${p.name} (${p.priceEur} €/mois) pour mon compte ${host.email}.`;
+                const waText = `Bonjour IZISTAY ! Je souhaite activer le plan ${p.name} (${p.priceEur} € / ${p.priceXof.toLocaleString("fr-FR")} FCFA par mois) pour mon compte ${host.email}.`;
                 const waHref = `https://wa.me/${WHATSAPP_CLOSING_NUMBER}?text=${encodeURIComponent(waText)}`;
                 return (
                   <div
@@ -624,10 +709,15 @@ export function HostDashboardClient({
                   >
                     <div className="space-y-2">
                       <h4 className="text-sm font-black text-white">{p.name}</h4>
-                      <p className="text-2xl font-black text-emerald-400">
-                        {p.priceEur} €{" "}
-                        <span className="text-xs font-normal text-zinc-400">/ mois</span>
-                      </p>
+                      <div>
+                        <p className="text-2xl font-black text-emerald-400">
+                          {p.priceEur} €{" "}
+                          <span className="text-xs font-normal text-zinc-400">/ mois</span>
+                        </p>
+                        <p className="text-[11px] font-semibold text-amber-300">
+                          ≈ {p.priceXof.toLocaleString("fr-FR")} FCFA / mois
+                        </p>
+                      </div>
                       <ul className="space-y-1 text-xs text-zinc-300">
                         <li>✓ Jusqu&apos;à {p.maxProperties} logements</li>
                         <li>✓ Concierge IA illimité</li>

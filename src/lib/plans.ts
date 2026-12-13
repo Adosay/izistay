@@ -5,6 +5,7 @@ export interface HostPlanDefinition {
   name: string;
   priceEur: number;
   priceUsd: number;
+  priceXof: number;
   maxProperties: number;
   maxChatsPerMonth: number | null; // null = illimité
   whiteLabel: boolean;
@@ -18,6 +19,7 @@ export const HOST_PLANS: Record<HostPlan, HostPlanDefinition> = {
     name: "Découverte",
     priceEur: 0,
     priceUsd: 0,
+    priceXof: 0,
     maxProperties: 1,
     maxChatsPerMonth: 20,
     whiteLabel: false,
@@ -28,6 +30,7 @@ export const HOST_PLANS: Record<HostPlan, HostPlanDefinition> = {
     name: "Host",
     priceEur: 19,
     priceUsd: 19,
+    priceXof: 12500,
     maxProperties: 3,
     maxChatsPerMonth: null,
     whiteLabel: false,
@@ -39,6 +42,7 @@ export const HOST_PLANS: Record<HostPlan, HostPlanDefinition> = {
     name: "Conciergerie",
     priceEur: 49,
     priceUsd: 49,
+    priceXof: 32000,
     maxProperties: 15,
     maxChatsPerMonth: null,
     whiteLabel: true,
@@ -50,6 +54,7 @@ export const HOST_PLANS: Record<HostPlan, HostPlanDefinition> = {
     name: "Agence",
     priceEur: 99,
     priceUsd: 99,
+    priceXof: 65000,
     maxProperties: 50,
     maxChatsPerMonth: null,
     whiteLabel: true,
